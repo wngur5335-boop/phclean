@@ -441,7 +441,7 @@ var DEMO=(function(){
     ph_set_kakao:function(a){var c=need();c.kakao_ok=!!a.on_;save()},
     ph_admin_notice_board:function(){needA();nInit();nPlan();save();var s=D.settings,t=today();
       function wc(x){var c=byId('companies',x.company_id)||{};return Object.assign({},x,{company:c.name,joined:!!c.uid,kakao_ok:!!c.kakao_ok,has_phone:String(c.phone||'').replace(/\D/g,'').length>=10,has_mail:/@/.test(c.email||'')})}
-      return J({settings:{guide_title:s.guide_title,guide_text:s.guide_text,guide_version:s.guide_version,holiday_notice_days:s.holiday_notice_days,auto_notice:s.auto_notice,kakao_on:s.kakao_on,mail_on:s.mail_on,remind_hours:s.remind_hours,mail_token:'체험-모드-토큰'},cron_on:false,today:t,
+      return J({settings:{guide_title:s.guide_title,guide_text:s.guide_text,guide_version:s.guide_version,holiday_notice_days:s.holiday_notice_days,auto_notice:s.auto_notice,kakao_on:s.kakao_on,mail_on:s.mail_on,remind_hours:s.remind_hours,mail_token:'체험-모드-토큰',bill_on:!!s.bill_on,bill_synced_at:null},cron_on:false,today:t,bills:[],
         planned:D.notices.filter(function(x){return x.status==='예정'}).map(wc).sort(function(a,b){return String(a.for_date||'').localeCompare(String(b.for_date||''))||a.id-b.id}),
         recent:D.notices.filter(function(x){return x.status!=='예정'}).map(wc).sort(function(a,b){return b.id-a.id}).slice(0,80),
         unacked:s.guide_version>0?D.companies.filter(function(c){return c.regular&&(c.visit_days||[]).length&&(c.guide_ack_version||0)<s.guide_version}).map(function(c){var n=D.notices.find(function(x){return x.company_id===c.id&&x.ref==='g'+s.guide_version});return{id:c.id,name:c.name,joined:!!c.uid,ack:c.guide_ack_version||0,status:n?n.status:null}}):[],
@@ -452,7 +452,7 @@ var DEMO=(function(){
       if(s.guide_title&&String(s.guide_title).trim())t.guide_title=String(s.guide_title).trim().slice(0,60);if(bump)t.guide_version++;
       if(s.holiday_notice_days!=null&&s.holiday_notice_days!=='')t.holiday_notice_days=Math.min(30,Math.max(1,parseInt(s.holiday_notice_days,10)||7));
       if(s.remind_hours!=null&&s.remind_hours!=='')t.remind_hours=Math.min(240,Math.max(1,parseInt(s.remind_hours,10)||48));
-      ['auto_notice','kakao_on','mail_on'].forEach(function(k){if(k in s)t[k]=!!s[k]});
+      ['auto_notice','kakao_on','mail_on','bill_on'].forEach(function(k){if(k in s)t[k]=!!s[k]});
       nPlan();if(t.auto_notice)nSend(D.notices.filter(function(x){return x.status==='예정'&&x.kind==='안내사항'}).map(function(x){return x.id}));save();return{guide_version:t.guide_version,bumped:bump}},
     ph_admin_notice_send:function(a){needA();nInit();nPlan();var n=nSend(a.ids_||null);save();return n},
     ph_admin_notice_cancel:function(a){needA();nInit();var x=D.notices.find(function(n){return n.id===Number(a.id_)});if(x&&/^(예정|알림톡 대기|메일 대기)$/.test(x.status)){x.status='취소';x.detail='대표님이 보내지 않기로 함'}save()},
@@ -464,6 +464,7 @@ var DEMO=(function(){
     ph_admin_add_company:function(a){needA();nInit();var i=a.info||{};if(String(i.name||'').trim().length<2)throw new Error('bad name');
       var c={id:nid(),uid:null,login:null,name:String(i.name).trim(),manager:i.manager||'',phone:i.phone||'',address:i.address||'',address2:'',biz_no:'',email:i.email||'',regular:true,visit_note:i.visit_note||'',admin_memo:'',created_at:now(),ref_code:code(),staff_referral:true,visit_days:(i.visit_days||[]).map(Number),kakao_ok:!!i.kakao_ok,guide_ack_version:0};
       D.companies.push(c);nPlan();save();return c.id},
+    ph_admin_set_site:function(a){needA();var c=byId('companies',a.id_);if(c)c.site_code=String(a.code_||'').trim().toUpperCase()||null;save()},
     ph_admin_set_test:function(a){needA();nInit();var c=byId('companies',a.id_);if(c)c.is_test=!!a.on_;nPlan();save()},
     ph_admin_merge_company:function(a){needA();nInit();var f=byId('companies',a.from_),t=byId('companies',a.to_);if(!f||!t||f.uid||!t.uid)throw new Error('cannot merge');
       t.regular=t.regular||f.regular;if(!(t.visit_days||[]).length)t.visit_days=f.visit_days||[];if(!t.visit_note)t.visit_note=f.visit_note;t.kakao_ok=t.kakao_ok||f.kakao_ok;t.guide_ack_version=Math.max(t.guide_ack_version||0,f.guide_ack_version||0);
@@ -1134,13 +1135,13 @@ function dayChips(sel,id){return '<div class="chips" id="'+id+'">'+DOW_ORDER.map
 function bindDayChips(root,sel){$$('[data-dow]',root).forEach(function(b){b.onclick=function(){var d=Number(b.getAttribute('data-dow')),i=sel.indexOf(d);if(i>=0)sel.splice(i,1);else sel.push(d);b.classList.toggle('on',i<0)}})}
 function ntPill(st){var m={'예정':'p-new','앱 보냄':'p-q','알림톡 보냄':'p-q','메일 보냄':'p-q','확인':'p-ok','알림톡 대기':'p-run','메일 대기':'p-run','취소':'p-x','지남':'p-x'};
   return '<span class="pill '+(m[st]||'')+'"'+(m[st]?'':' style="background:var(--badbg);color:var(--bad)"')+'>'+esc(st)+'</span>'}
-function ntKind(k){return '<span class="pill '+(k==='안내사항'?'p-new':k==='휴무'?'p-run':'p-q')+'" style="height:21px;font-size:11px">'+esc(k)+'</span>'}
+function ntKind(k){return '<span class="pill '+(k==='안내사항'?'p-new':k==='휴무'?'p-run':k==='입금 안내'?'p-ok':'p-q')+'" style="height:21px;font-size:11px">'+esc(k)+'</span>'}
 
 /* 고객 홈 맨 위 카드 */
 function homeNotices(){var box=$('#ntc');if(!box)return;
   call('ph_my_notices').then(function(r){S.myNt=r;var l=(r.items||[]).filter(function(x){return !x.read_at});if(!$('#ntc'))return;
-    $('#ntc').innerHTML=l.slice(0,3).map(function(x){var g=x.kind==='안내사항',long=x.body.length>140;
-      return '<div class="card" style="margin-bottom:12px;border:1.5px solid '+(g?'var(--sky)':'var(--warnbg)')+'"><div class="row" style="gap:10px;align-items:flex-start"><div class="ic '+(g?'t-b':'t-o')+'" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none">'+(g?I.info:I.cal)+'</div>'+
+    $('#ntc').innerHTML=l.slice(0,3).map(function(x){var g=x.kind==='안내사항',bl=x.kind==='입금 안내',long=x.body.length>140;
+      return '<div class="card" style="margin-bottom:12px;border:1.5px solid '+(g?'var(--sky)':'var(--warnbg)')+'"><div class="row" style="gap:10px;align-items:flex-start"><div class="ic '+(g?'t-b':'t-o')+'" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none">'+(g?I.info:bl?I.wallet:I.cal)+'</div>'+
         '<div class="grow"><div class="xs b" style="color:'+(g?'var(--blue)':'var(--warn)')+'">'+esc(x.kind==='협의 방문'?'방문 날짜 협의':x.kind)+'</div><b style="font-size:15px;display:block;margin-top:2px">'+esc(x.title)+'</b>'+
         '<p class="sm" style="margin:6px 0 0;color:var(--ink2);white-space:pre-wrap">'+esc(long?x.body.slice(0,140)+'…':x.body)+'</p></div></div>'+
         '<div class="row" style="gap:8px;margin-top:12px">'+(long?'<button class="btn soft sm" data-ntv="'+x.id+'">전체 보기</button>':'')+(x.kind==='협의 방문'?'<button class="btn soft sm" data-go="clean?kind=기타 문의">편한 날 알려 주기</button>':'')+'<button class="btn sm" data-nta="'+x.id+'">확인했어요</button></div></div>'}).join('');
@@ -1159,10 +1160,11 @@ function meKakao(){var box=$('#mkakao');if(!box)return;call('ph_my_notices').the
 /* 대표님: 자동 안내 탭 */
 function aNotice(){frame(admTop('자동 안내'),'<div id="an"><div class="load" style="min-height:30vh"><div class="spin d"></div></div></div>',admTabs('a/notice'));
   call('ph_admin_notice_board').then(function(b){S.nb=b;drawNotice()}).catch(adminErr)}
-function drawNotice(){var b=S.nb,s=b.settings,auto=!!s.auto_notice,kk=!!s.kakao_on,ml=!!s.mail_on;
+function drawNotice(){var b=S.nb,s=b.settings,auto=!!s.auto_notice,kk=!!s.kakao_on,ml=!!s.mail_on,bo=!!s.bill_on;
   function route1(x){return x.joined?'앱 알림':x.kakao_ok&&x.has_phone&&kk?'알림톡 (앱 미가입)':x.has_mail&&ml?'메일 (앱 미가입)':'보낼 길 없음 (앱 미가입)'}
   var head='<div class="card"><div class="row"><div class="grow"><b style="font-size:15.5px">자동 발송</b><div class="muted xs">'+(auto?'켜져 있어요. 매일 아침 9시에 보낼 예정 목록이 나가요.':'꺼져 있어요. 아무에게도 보내지 않고 아래 보낼 예정 목록만 만들어요.')+'</div></div><button class="swt '+(auto?'on':'')+'" id="nauto"></button></div>'+
     '<div class="kv" style="margin-top:10px"><span>매일 아침 9시 점검</span><span style="color:'+(b.cron_on?'var(--ok)':'var(--warn)')+'">'+(b.cron_on?'돌고 있어요':'아직 서버에 안 켜졌어요')+'</span></div>'+
+    '<div class="row" style="margin-top:12px"><div class="grow"><b class="sm">입금 안내</b><div class="muted xs">받는 날 당일 아침, 장부에서 아직 입금 안 한 곳에만 가요</div></div><button class="swt '+(bo?'on':'')+'" id="nbo"></button></div>'+
     '<div class="row" style="margin-top:12px"><div class="grow"><b class="sm">앱에서 안 읽으면 알림톡</b><div class="muted xs">솔라피 연결과 템플릿 승인이 끝난 뒤 켜세요</div></div><button class="swt '+(kk?'on':'')+'" id="nkk"></button></div>'+
     '<div class="row" style="margin-top:12px"><div class="grow"><b class="sm">알림톡도 안 되면 메일</b><div class="muted xs">구글 Apps Script 연결이 끝난 뒤 켜세요</div></div><button class="swt '+(ml?'on':'')+'" id="nml"></button></div>'+
     '<div class="row" style="gap:8px;margin-top:6px"><div class="fld grow"><label>휴무 안내는 며칠 전</label><input class="in" id="ndays" inputmode="numeric" value="'+esc(s.holiday_notice_days)+'"></div><div class="fld grow"><label>안 읽으면 몇 시간 뒤</label><input class="in" id="nrem" inputmode="numeric" value="'+esc(s.remind_hours)+'"></div></div>'+
@@ -1176,19 +1178,24 @@ function drawNotice(){var b=S.nb,s=b.settings,auto=!!s.auto_notice,kk=!!s.kakao_
     '<div class="fld" style="margin-top:0"><label>제목</label><input class="in" id="ngt" value="'+esc(s.guide_title)+'"></div>'+
     '<div class="fld"><label>내용 <i>(정기 거래처가 되면 1건씩 나가요)</i></label><textarea class="in" id="ngx" style="min-height:180px" placeholder="정기청소 계약 시 안내사항이 확정되면 여기에 붙여 넣어 주세요. 저장하면 정기 거래처마다 1건씩 보낼 예정에 올라가요.">'+esc(s.guide_text)+'</textarea></div>'+
     '<button class="btn soft sm" id="ngsv" style="margin-top:10px">문구 저장</button></div>';
+  var bills=b.bills||[],unl=bills.filter(function(x){return !x.company_id});
+  var bil='<div class="sec"><h2>이번 달 입금 ('+bills.filter(function(x){return x.paid}).length+'/'+bills.length+')</h2><span class="muted xs">'+(s.bill_synced_at?'장부 '+dt(s.bill_synced_at)+' 확인':'장부 연결 전')+'</span></div>'+
+    (bills.length?'<div class="card">'+bills.map(function(x){return '<div class="li" style="padding:11px 0"><div class="grow"><b class="sm">'+esc(x.company||x.name)+'</b><div class="muted xs">'+esc(x.site_code)+' · '+won(x.amount)+(x.due_date?' · '+d8(x.due_date):'')+(x.company_id?'':' · <span style="color:var(--warn)">앱 고객사와 연결 안 됨</span>')+'</div></div>'+(x.paid?'<span class="pill p-ok">입금</span>':'<span class="pill p-x">받을 예정</span>')+'</div>'}).join('')+'</div>'+(unl.length?'<p class="muted xs" style="margin:8px 2px 0">연결 안 된 곳은 회원 › 고객사에서 장부 현장코드를 넣으면 입금 안내가 가요.</p>':'')
+      :'<div class="card muted sm">장부가 아직 안 들어왔어요. 맨 아래 연결 토큰을 Apps Script에 넣으면 매시간 옮겨 와요.</div>');
   var hol='<div class="sec"><h2>공휴일 표</h2><span class="muted xs">대체공휴일 포함</span></div><div class="card">'+
     (b.holidays.length?b.holidays.slice(0,40).map(function(h){var past=h.d<b.today;return '<div class="li" style="padding:11px 0'+(past?';opacity:.5':'')+'"><div class="grow"><b class="sm">'+esc(h.label)+'</b><div class="muted xs">'+esc(h.name)+'</div></div><span class="pill '+(h.kind==='공휴일'?'p-x':h.kind==='대체공휴일'?'p-new':'p-run')+'" style="height:21px;font-size:11px">'+esc(h.kind)+'</span><button class="ibtn" data-hd="'+h.d+'" aria-label="지우기" style="width:34px;height:34px;color:var(--ink3);font-size:18px">×</button></div>'}).join(''):'<p class="muted sm">공휴일이 없어요</p>')+
     '<div class="row" style="gap:8px;margin-top:12px"><input class="in" type="date" id="nhd" style="flex:1.2"><input class="in" id="nhn" placeholder="이름" style="flex:1"></div>'+
     '<div class="row" style="gap:8px;margin-top:8px"><select class="in" id="nhk" style="flex:1"><option>임시공휴일</option><option>공휴일</option><option>대체공휴일</option></select><button class="btn soft sm" id="nhadd" style="width:auto;padding:0 18px;height:50px">더하기</button></div></div>';
   var rec='<div class="sec"><h2>보낸 기록</h2></div>'+(b.recent.length?'<div class="card">'+b.recent.slice(0,30).map(function(x){return '<button class="li" style="width:100%;text-align:left" data-nr="'+x.id+'"><div class="grow"><div class="row" style="gap:6px">'+ntKind(x.kind)+'<b class="sm">'+esc(x.company)+'</b></div><div class="muted xs" style="margin-top:3px">'+esc(x.title)+'</div>'+(x.detail?'<div class="xs" style="color:var(--warn);margin-top:2px">'+esc(x.detail)+'</div>':'')+'</div>'+ntPill(x.status)+'</button>'}).join('')+'</div>':'<div class="card muted sm">아직 보낸 안내가 없어요</div>');
-  var link='<div class="sec"><h2>알림톡·메일 연결</h2></div><div class="card"><p class="sm" style="margin:0;color:var(--ink2)">알림톡은 솔라피로, 메일은 대표님 구글 계정의 Apps Script로 보내요. 둘 다 연결을 마친 뒤 위 스위치를 켜면 돼요.</p>'+
-    '<div class="fld"><label>메일 연결 토큰 <i>(Apps Script에만 넣고 다른 곳에 알려 주지 마세요)</i></label><div class="row" style="gap:8px"><input class="in" id="ntok" readonly value="'+esc(s.mail_token||'')+'" style="font-family:monospace;font-size:12.5px"><button class="btn soft sm" id="ntcp" style="width:auto;padding:0 14px;height:50px">복사</button></div></div></div>';
-  $('#an').innerHTML=head+warn+plan+un+guide+hol+rec+link;
+  var link='<div class="sec"><h2>알림톡·메일 연결</h2></div><div class="card"><p class="sm" style="margin:0;color:var(--ink2)">알림톡은 솔라피로 보내요. 장부 옮기기와 메일은 대표님 구글 계정의 Apps Script가 해요. 연결을 마친 뒤 위 스위치를 켜면 돼요.</p>'+
+    '<div class="fld"><label>연결 토큰 <i>(장부·메일용 Apps Script에만 넣고 다른 곳에 알려 주지 마세요)</i></label><div class="row" style="gap:8px"><input class="in" id="ntok" readonly value="'+esc(s.mail_token||'')+'" style="font-family:monospace;font-size:12.5px"><button class="btn soft sm" id="ntcp" style="width:auto;padding:0 14px;height:50px">복사</button></div></div></div>';
+  $('#an').innerHTML=head+warn+plan+un+guide+bil+hol+rec+link;
   function reload(msg){if(msg)toast(msg);return call('ph_admin_notice_board').then(function(x){S.nb=x;if(S.route==='a/notice')drawNotice()})}
   function setS(o){return call('ph_admin_notice_settings',{s:o})}
   $('#nauto').onclick=function(){var b2=this;if(!auto){ask('자동 발송을 켜면 지금 보낼 예정 '+b.planned.length+'건과 앞으로의 안내가 매일 아침 9시에 고객사로 나가요. 켤까요?','켜기',true).then(function(){setS({auto_notice:true}).then(function(){return reload('자동 발송을 켰어요')})},function(){})}
     else setS({auto_notice:false}).then(function(){return reload('자동 발송을 껐어요')}).catch(function(e){toast(errMsg(e))})};
   $('#nkk').onclick=function(){setS({kakao_on:!kk}).then(function(){return reload(!kk?'알림톡으로 이어 보내기를 켰어요':'알림톡을 껐어요')}).catch(function(e){toast(errMsg(e))})};
+  $('#nbo').onclick=function(){var go=function(){setS({bill_on:!bo}).then(function(){return reload(!bo?'입금 안내를 켰어요':'입금 안내를 껐어요')}).catch(function(e){toast(errMsg(e))})};if(!bo)ask('입금 안내를 켜면 자동 발송이 켜져 있을 때 받는 날 아침마다 아직 입금 안 한 고객사로 나가요. 켤까요?','켜기',true).then(go,function(){});else go()};
   $('#nml').onclick=function(){setS({mail_on:!ml}).then(function(){return reload(!ml?'메일로 이어 보내기를 켰어요':'메일을 껐어요')}).catch(function(e){toast(errMsg(e))})};
   $('#nsv').onclick=function(){setS({holiday_notice_days:$('#ndays').value,remind_hours:$('#nrem').value}).then(function(){return reload('저장했어요')}).catch(function(e){toast(errMsg(e))})};
   $('#ngsv').onclick=function(){var t=$('#ngx').value.trim(),go=function(){setS({guide_title:$('#ngt').value,guide_text:t}).then(function(r){return reload(r.bumped?'저장했어요. 정기 거래처마다 1건씩 보낼 예정에 올렸어요':'저장했어요')}).catch(function(e){toast(errMsg(e))})};
@@ -1217,6 +1224,7 @@ function cSheet(c){var reg=c.regular,days=(c.visit_days||[]).slice(),kk=!!c.kaka
     (c.phone?'<a class="btn soft sm" href="tel:'+esc(c.phone)+'" style="margin-top:10px">'+I.phone.replace('<svg','<svg width="18" height="18"')+'전화하기</a>':'')+
     '<div class="row" style="margin-top:18px"><div class="grow"><b>정기청소 거래처</b><div class="muted xs">켜면 고객 앱에 "방문 때 전달"로 보이고, 자동 안내가 나가요</div></div><button class="swt '+(reg?'on':'')+'" id="creg"></button></div>'+
     '<div class="fld"><label>방문 요일 <i>(공휴일과 겹치면 휴무 안내가 나가요)</i></label>'+dayChips(days,'cdays')+'</div>'+
+    '<div class="fld"><label>장부 현장코드 <i>(장부 거래처 탭의 현장코드, 입금 안내에 써요)</i></label><div class="row" style="gap:8px"><input class="in" id="csc" value="'+esc(c.site_code||'')+'" placeholder="예) S02" style="flex:1"><button class="btn soft sm" id="cscgo" style="width:auto;padding:0 16px;height:50px">연결</button></div></div>'+
     '<div class="fld"><label>방문 일정 메모 <i>(고객에게 보여요)</i></label><input class="in" id="cvn" value="'+esc(c.visit_note||'')+'" placeholder="예) 매주 화·금 오전"></div>'+
     '<div class="row" style="margin-top:14px"><div class="grow"><b class="sm">알림톡 받기 동의</b><div class="muted xs">앱에서 안 읽었을 때 연락처로 알림톡을 보내요</div></div><button class="swt '+(kk?'on':'')+'" id="ckk"></button></div>'+
     '<div class="fld"><label>대표님 메모 <i>(고객에게 안 보여요)</i></label><textarea class="in" id="cmm" style="min-height:70px">'+esc(c.admin_memo||'')+'</textarea></div>'+
@@ -1227,6 +1235,7 @@ function cSheet(c){var reg=c.regular,days=(c.visit_days||[]).slice(),kk=!!c.kaka
       bindDayChips(s,days);
       $('#creg',s).onclick=function(){reg=!reg;this.classList.toggle('on',reg)};
       $('#ckk',s).onclick=function(){kk=!kk;this.classList.toggle('on',kk)};
+      $('#cscgo',s).onclick=function(){var v=$('#csc',s).value.trim();call('ph_admin_set_site',{id_:c.id,code_:v}).then(function(){c.site_code=v.toUpperCase();toast(v?'장부 '+v.toUpperCase()+'와 연결했어요':'연결을 뺐어요')}).catch(function(e){toast(/duplicate|unique/i.test(String(e&&e.message))?'다른 고객사가 이미 쓰는 현장코드예요':errMsg(e))})};
       $('#ctst',s).onclick=function(){var b=this;tst=!tst;b.classList.toggle('on',tst);call('ph_admin_set_test',{id_:c.id,on_:tst}).then(function(){c.is_test=tst;toast(tst?'테스트 계정으로 표시했어요':'테스트 표시를 뺐어요')}).catch(function(e){tst=!tst;b.classList.toggle('on',tst);toast(errMsg(e))})};
       $('#csave',s).onclick=function(){if(reg&&!days.length){toast('정기 거래처는 방문 요일을 골라 주세요');return}
         call('ph_admin_set_company',{id_:c.id,regular_:reg,visit_:$('#cvn',s).value||(days.length?'매주 '+daysTxt(days):''),memo_:$('#cmm',s).value,days_:days,kakao_:kk}).then(function(){toast('저장했어요');closeSheet();reloadCos()}).catch(function(e){toast(errMsg(e))})};
