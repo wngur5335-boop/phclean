@@ -325,7 +325,7 @@ var DEMO=(function(){
   function kdate(d){var x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'월 '+x.getDate()+'일 '+'일월화수목금토'[x.getDay()]+'요일'}
   function nLog(id,ch,st,det){D.notice_log.push({id:nid(),notice_id:id,channel:ch,status:st,detail:det||'',at:now()})}
   function nAdd(o){if(D.notices.some(function(x){return x.company_id===o.company_id&&x.ref===o.ref}))return 0;D.notices.push(Object.assign({id:nid(),status:'예정',for_date:null,app_at:null,read_at:null,kakao_at:null,mail_at:null,escalated_at:null,detail:'',created_at:now()},o));return 1}
-  function regs(){return D.companies.filter(function(c){return c.regular&&(c.visit_days||[]).length})}
+  function regs(){return D.companies.filter(function(c){return c.regular&&!c.is_test&&(c.visit_days||[]).length})}
   function nPlan(){var s=D.settings,t=today(),n=0,tel=s.phone||PHONE_DEFAULT;
     D.notices.forEach(function(x){if(/^(예정|알림톡 대기|메일 대기)$/.test(x.status)&&x.for_date&&x.for_date<=t)x.status='지남';
       if(x.status==='예정'){var c=byId('companies',x.company_id);var ok=c&&c.regular&&(c.visit_days||[]).length;
@@ -464,6 +464,7 @@ var DEMO=(function(){
     ph_admin_add_company:function(a){needA();nInit();var i=a.info||{};if(String(i.name||'').trim().length<2)throw new Error('bad name');
       var c={id:nid(),uid:null,login:null,name:String(i.name).trim(),manager:i.manager||'',phone:i.phone||'',address:i.address||'',address2:'',biz_no:'',email:i.email||'',regular:true,visit_note:i.visit_note||'',admin_memo:'',created_at:now(),ref_code:code(),staff_referral:true,visit_days:(i.visit_days||[]).map(Number),kakao_ok:!!i.kakao_ok,guide_ack_version:0};
       D.companies.push(c);nPlan();save();return c.id},
+    ph_admin_set_test:function(a){needA();nInit();var c=byId('companies',a.id_);if(c)c.is_test=!!a.on_;nPlan();save()},
     ph_admin_merge_company:function(a){needA();nInit();var f=byId('companies',a.from_),t=byId('companies',a.to_);if(!f||!t||f.uid||!t.uid)throw new Error('cannot merge');
       t.regular=t.regular||f.regular;if(!(t.visit_days||[]).length)t.visit_days=f.visit_days||[];if(!t.visit_note)t.visit_note=f.visit_note;t.kakao_ok=t.kakao_ok||f.kakao_ok;t.guide_ack_version=Math.max(t.guide_ack_version||0,f.guide_ack_version||0);
       if(f.admin_memo)t.admin_memo=((t.admin_memo||'')+'\n'+f.admin_memo).trim();
@@ -476,7 +477,7 @@ var DEMO=(function(){
     call:function(n,a){return new Promise(function(res){setTimeout(res,100)}).then(function(){if(!F[n])throw new Error('demo missing '+n);return F[n](a||{})})},
     session:function(){return Promise.resolve(D.session)},
     register:function(login,pw,info){var n=norm(login);try{setLogin(n,pw)}catch(e){return Promise.reject(e)}var uid='u'+nid();D.users[n]={pw:pw,uid:uid};
-      var c={id:nid(),uid:uid,login:n,name:info.name,manager:info.manager||'',phone:info.phone||'',address:info.address||'',address2:info.address2||'',biz_no:info.biz_no||'',email:info.email||'',regular:false,visit_note:'',admin_memo:'',created_at:now(),ref_code:code(),staff_referral:true};D.companies.push(c);D.session=uid;
+      var c={id:nid(),uid:uid,login:n,name:info.name,manager:info.manager||'',phone:info.phone||'',address:info.address||'',address2:info.address2||'',biz_no:info.biz_no||'',email:info.email||'',regular:false,visit_note:'',admin_memo:'',created_at:now(),ref_code:code(),staff_referral:true,is_test:/테스트|test/i.test(info.name||'')};D.companies.push(c);D.session=uid;
       ev({company_id:c.id},'피에이치클린 고객사 앱에 가입하셨어요. 청소용품 주문과 청소 요청을 여기서 바로 하실 수 있어요.','welcome');
       var rc=D.companies.find(function(x){return info.ref&&x.ref_code===String(info.ref).toUpperCase()&&x.id!==c.id});if(rc){D.referrals.push({id:nid(),referrer_id:rc.id,name:c.name,manager:c.manager,phone:c.phone,memo:'소개 코드로 가입',referred_company_id:c.id,reward:'청구 할인',by_role:'대표',by_name:'',by_phone:'',status:'접수',admin_memo:'',created_at:now()});ev({company_id:rc.id},c.name+'이(가) 소개 코드로 가입했어요. 계약이 되면 혜택을 드려요.','ref')}
       save();return Promise.resolve()},
@@ -1045,7 +1046,7 @@ function aMembers(q){var t=(q&&q.t)||S.amt||'c';S.amt=t;var tabs=[['c','고객�
 function amCompanies(){$('#am').innerHTML='<div class="srch">'+I.search+'<input id="cq" placeholder="회사 이름·연락처로 찾기" value="'+esc(S.acq||'')+'"></div><button class="btn soft sm" id="cadd" style="margin-top:10px">'+I.plus.replace('<svg','<svg width="18" height="18"')+'앱 미가입 거래처 넣기</button><div id="al" style="margin-top:12px"></div>';
   $('#cadd').onclick=addCompanySheet;
   function draw(){var q=norm($('#cq').value);S.acq=$('#cq').value;var l=(S.acos||[]).filter(function(c){return !q||norm(c.name+c.phone+c.manager+(c.login||'')).indexOf(q)>=0});
-    $('#al').innerHTML=l.length?'<div class="card">'+l.map(function(c){return '<button class="li" style="width:100%;text-align:left" data-ac="'+c.id+'"><div class="mark" style="width:44px;height:44px;border-radius:13px;font-size:13px;flex:none'+(c.regular?'':';background:#E8EDF4;color:var(--ink2);box-shadow:none')+'">'+esc(c.name.slice(0,2))+'</div><div class="grow"><div class="b sm">'+esc(c.name)+(c.is_admin?' <span class="pill p-q" style="height:19px;font-size:10.5px">대표님</span>':'')+(c.joined===false?' <span class="pill p-x" style="height:19px;font-size:10.5px">앱 미가입</span>':'')+'</div><div class="muted xs">'+esc(c.phone)+(c.visit_days&&c.visit_days.length?' · '+esc(daysTxt(c.visit_days)):'')+(c.joined===false?'':' · 주문 '+c.orders+'건 '+won(c.sales)+' · 요청 '+c.requests+'건')+'</div></div>'+(c.regular?'<span class="pill p-ok">정기</span>':'')+'</button>'}).join('')+'</div>':'<div class="card">'+emptyBox(I.users,'고객사가 없어요','고객사가 앱에 가입하면 여기에 보여요')+'</div>';
+    $('#al').innerHTML=l.length?'<div class="card">'+l.map(function(c){return '<button class="li" style="width:100%;text-align:left" data-ac="'+c.id+'"><div class="mark" style="width:44px;height:44px;border-radius:13px;font-size:13px;flex:none'+(c.regular?'':';background:#E8EDF4;color:var(--ink2);box-shadow:none')+'">'+esc(c.name.slice(0,2))+'</div><div class="grow"><div class="b sm">'+esc(c.name)+(c.is_admin?' <span class="pill p-q" style="height:19px;font-size:10.5px">대표님</span>':'')+(c.joined===false?' <span class="pill p-x" style="height:19px;font-size:10.5px">앱 미가입</span>':'')+(c.is_test?' <span class="pill p-run" style="height:19px;font-size:10.5px">테스트</span>':'')+'</div><div class="muted xs">'+esc(c.phone)+(c.visit_days&&c.visit_days.length?' · '+esc(daysTxt(c.visit_days)):'')+(c.joined===false?'':' · 주문 '+c.orders+'건 '+won(c.sales)+' · 요청 '+c.requests+'건')+'</div></div>'+(c.regular?'<span class="pill p-ok">정기</span>':'')+'</button>'}).join('')+'</div>':'<div class="card">'+emptyBox(I.users,'고객사가 없어요','고객사가 앱에 가입하면 여기에 보여요')+'</div>';
     $$('[data-ac]').forEach(function(b){b.onclick=function(){cSheet(S.acos.find(function(c){return c.id===Number(b.getAttribute('data-ac'))}))}})}
   $('#cq').oninput=draw;call('ph_admin_companies').then(function(l){S.acos=l;draw()}).catch(adminErr)}
 function aCompanies(){location.hash='#/a/members?t=c'}
@@ -1207,10 +1208,10 @@ function drawNotice(){var b=S.nb,s=b.settings,auto=!!s.auto_notice,kk=!!s.kakao_
   $('#ntcp').onclick=function(){var i=$('#ntok');i.select();try{navigator.clipboard.writeText(i.value).then(function(){toast('복사했어요')},function(){document.execCommand('copy');toast('복사했어요')})}catch(_){document.execCommand('copy');toast('복사했어요')}}}
 
 /* 대표님: 고객사 시트 (방문 요일·알림톡 동의·미가입 합치기) */
-function cSheet(c){var reg=c.regular,days=(c.visit_days||[]).slice(),kk=!!c.kakao_ok,joined=c.joined!==false;
+function cSheet(c){var reg=c.regular,days=(c.visit_days||[]).slice(),kk=!!c.kakao_ok,joined=c.joined!==false,tst=!!c.is_test;
   var ack=c.guide_version>0?(c.guide_ack_version>=c.guide_version?'<span style="color:var(--ok)">확인함</span>':'아직 확인 안 함'):'';
   var mergeTo=(S.acos||[]).filter(function(x){return x.joined!==false&&x.id!==c.id&&!x.is_admin});
-  sheet('<h3>'+esc(c.name)+(joined?'':' <span class="pill p-x" style="vertical-align:3px">앱 미가입</span>')+'</h3><p class="muted sm" style="margin:0 0 8px">'+(joined?'아이디 '+esc(c.login)+' · '+dt(c.created_at)+' 가입':'대표님이 넣어 둔 거래처예요. 안내는 알림톡·메일로만 가요.')+'</p>'+
+  sheet('<h3>'+esc(c.name)+(joined?'':' <span class="pill p-x" style="vertical-align:3px">앱 미가입</span>')+(tst?' <span class="pill p-run" style="vertical-align:3px">테스트</span>':'')+'</h3><p class="muted sm" style="margin:0 0 8px">'+(joined?'아이디 '+esc(c.login)+' · '+dt(c.created_at)+' 가입':'대표님이 넣어 둔 거래처예요. 안내는 알림톡·메일로만 가요.')+'</p>'+
     [['담당자',c.manager],['연락처',c.phone],['주소',[c.address,c.address2].filter(Boolean).join(' ')],['사업자번호',c.biz_no],['계산서 메일',c.email],['주문',joined?c.orders+'건 · '+won(c.sales):''],['청소 요청',joined?c.requests+'건':'']].filter(function(x){return x[1]}).map(function(x){return '<div class="kv"><span>'+x[0]+'</span><span>'+esc(x[1])+'</span></div>'}).join('')+
     (ack?'<div class="kv"><span>안내사항</span><span>'+ack+'</span></div>':'')+
     (c.phone?'<a class="btn soft sm" href="tel:'+esc(c.phone)+'" style="margin-top:10px">'+I.phone.replace('<svg','<svg width="18" height="18"')+'전화하기</a>':'')+
@@ -1220,11 +1221,13 @@ function cSheet(c){var reg=c.regular,days=(c.visit_days||[]).slice(),kk=!!c.kaka
     '<div class="row" style="margin-top:14px"><div class="grow"><b class="sm">알림톡 받기 동의</b><div class="muted xs">앱에서 안 읽었을 때 연락처로 알림톡을 보내요</div></div><button class="swt '+(kk?'on':'')+'" id="ckk"></button></div>'+
     '<div class="fld"><label>대표님 메모 <i>(고객에게 안 보여요)</i></label><textarea class="in" id="cmm" style="min-height:70px">'+esc(c.admin_memo||'')+'</textarea></div>'+
     '<button class="btn" id="csave" style="margin-top:14px">저장</button>'+
+    '<div class="row" style="margin-top:18px"><div class="grow"><b class="sm">테스트 계정</b><div class="muted xs">켜면 오늘 화면 매출·숫자와 자동 안내에서 빠져요</div></div><button class="swt '+(tst?'on':'')+'" id="ctst"></button></div>'+
     (joined?'<div class="fld" style="margin-top:22px"><label>비밀번호 초기화 <i>(고객이 잊었을 때)</i></label><div class="row" style="gap:8px"><input class="in" id="cpw" placeholder="새 비밀번호 6자 이상"><button class="btn soft sm" id="cpwgo" style="width:auto;padding:0 16px;height:50px">바꾸기</button></div></div>'
       :(mergeTo.length?'<div class="fld" style="margin-top:22px"><label>앱에 가입했으면 합치기 <i>(설정·안내 기록을 가입한 쪽으로 옮겨요)</i></label><div class="row" style="gap:8px"><select class="in" id="cmg" style="flex:1">'+mergeTo.map(function(x){return '<option value="'+x.id+'"'+(norm(x.name)===norm(c.name)?' selected':'')+'>'+esc(x.name)+(x.phone?' · '+esc(x.phone):'')+'</option>'}).join('')+'</select><button class="btn soft sm" id="cmgo" style="width:auto;padding:0 16px;height:50px">합치기</button></div></div>':'')),function(s){
       bindDayChips(s,days);
       $('#creg',s).onclick=function(){reg=!reg;this.classList.toggle('on',reg)};
       $('#ckk',s).onclick=function(){kk=!kk;this.classList.toggle('on',kk)};
+      $('#ctst',s).onclick=function(){var b=this;tst=!tst;b.classList.toggle('on',tst);call('ph_admin_set_test',{id_:c.id,on_:tst}).then(function(){c.is_test=tst;toast(tst?'테스트 계정으로 표시했어요':'테스트 표시를 뺐어요')}).catch(function(e){tst=!tst;b.classList.toggle('on',tst);toast(errMsg(e))})};
       $('#csave',s).onclick=function(){if(reg&&!days.length){toast('정기 거래처는 방문 요일을 골라 주세요');return}
         call('ph_admin_set_company',{id_:c.id,regular_:reg,visit_:$('#cvn',s).value||(days.length?'매주 '+daysTxt(days):''),memo_:$('#cmm',s).value,days_:days,kakao_:kk}).then(function(){toast('저장했어요');closeSheet();reloadCos()}).catch(function(e){toast(errMsg(e))})};
       var pg=$('#cpwgo',s);if(pg)pg.onclick=function(){var p=$('#cpw',s).value;if(p.length<6){toast('6자 이상으로 넣어 주세요');return}call('ph_admin_reset_pw',{id_:c.id,pw:p}).then(function(){toast('바꿨어요. 고객에게 새 비밀번호를 알려 주세요')}).catch(function(e){toast(errMsg(e))})};
