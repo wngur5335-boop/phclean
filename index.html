@@ -492,7 +492,6 @@ var DEMO=(function(){
   };
 })();
 
-var API=SB;
 function call(n,a){return API.call(n,a)}
 
 function shrink(file,max){return new Promise(function(res,rej){var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var w=img.width,h=img.height,k=Math.min(1,max/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('img'))},'image/jpeg',.82)};img.onerror=function(){rej(new Error('img'))};img.src=u})}
@@ -681,6 +680,7 @@ var SB={
     return S.sb.storage.from(bucket).upload(p,b,{contentType:'image/jpeg',upsert:false}).then(function(x){if(x.error)throw x.error;if(bucket==='phclean-pub')return S.sb.storage.from(bucket).getPublicUrl(p).data.publicUrl;return p})})})},
   url:function(p){if(/^https?:|^data:/.test(p))return Promise.resolve(p);return S.sb.storage.from('phclean-req').createSignedUrl(p,3600).then(function(r){return r.data&&r.data.signedUrl||''})}
 };
+var API=SB;
 
 function custTabs(cur){var t=[['home','홈',I.home],['shop','청소용품',I.shop],['clean','청소 맡기기',I.clean],['history','내역',I.list],['me','내 정보',I.me]];var uc=S.me&&S.me.unread_chat||0;
   return '<nav class="tabs">'+t.map(function(x){return '<a href="#/'+x[0]+'" class="'+(cur===x[0]?'on':'')+'">'+x[2]+'<span>'+x[1]+'</span>'+(x[0]==='history'&&uc?'<i class="dot">'+uc+'</i>':'')+'</a>'}).join('')+'</nav>'}
