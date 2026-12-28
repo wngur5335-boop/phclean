@@ -681,6 +681,8 @@ document.addEventListener('click',function(e){var g=e.target.closest('[data-go]'
 function loadProducts(){return call('ph_products').then(function(l){var cust=l.filter(function(p){return p.active&&p.price>0});var ch=JSON.stringify(cust)!==JSON.stringify(S.products);S.products=cust;S.prodDirty=ch;return cust}).catch(function(){return S.products})}
 function refreshMe(){return call('ph_me').then(function(m){var u0=S.me&&S.me.unread;S.me=m;if(u0!==m.unread){var t=$('.top .ibtn[data-act="events"]');if(t){var d=t.querySelector('.dot');if(d)d.remove();if(m.unread)t.insertAdjacentHTML('beforeend','<i class="dot">'+(m.unread>9?'9+':m.unread)+'</i>')}}return m})}
 
+/* 대표님 계정 만들기·관리자 코드 넣기는 주소 끝에 ?setup=admin 을 붙였을 때만 보여요 (대표님 계정은 이미 있어요) */
+function phSetup(){return S.mode==='demo'||/[?&]setup=admin\b/.test(location.search)}
 function errMsg(e){var m=String(e&&((e.code||'')+' '+(e.message||''))||e||'');
   var map=[[/taken/,'이미 쓰는 아이디예요. 다른 아이디를 넣어 주세요.'],[/bad login/,'아이디는 영문·숫자·한글 3~20자로 넣어 주세요.'],[/bad pw/,'비밀번호는 6자 이상으로 넣어 주세요.'],[/bad name/,'이름을 넣어 주세요.'],[/bad phone/,'연락처를 확인해 주세요.'],[/bad by/,'소개한 직원 이름을 넣어 주세요.'],[/staff off/,'직원 소개가 꺼져 있어요.'],[/need agree/,'협력 업체 약속에 동의해 주세요.'],[/Invalid login credentials|invalid_credentials/,'아이디나 비밀번호가 맞지 않아요.'],[/busy/,'잠시 뒤에 다시 해 주세요.'],[/gone/,'판매가 끝난 상품이 있어요. 장바구니를 확인해 주세요.'],[/bad code/,'코드가 맞지 않아요.'],[/no points/,'포인트가 모자라요. 포인트 탭에서 충전 방법을 확인해 주세요.'],[/not active/,'아직 확인 중인 업체예요. 확인이 끝나면 견적을 보낼 수 있어요.'],[/full/,'이 요청서는 견적이 다 찼어요.'],[/already/,'이미 견적을 보낸 요청서예요.'],[/cannot/,'지금 상태에서는 할 수 없어요.'],[/anonymous_provider_disabled|Anonymous sign-ins are disabled/,'가입 기능이 아직 꺼져 있어요. 피에이치클린에 전화 주세요.'],[/Failed to fetch|NetworkError|Load failed/,'인터넷 연결을 확인해 주세요.'],[/not admin/,'대표님 계정만 할 수 있어요.']];
   for(var i=0;i<map.length;i++)if(map[i][0].test(m))return map[i][1];return '잠시 문제가 생겼어요. 다시 해 주세요.'}
@@ -724,7 +726,7 @@ function authView(mode){mode=mode||(/[?&#]partner=1/.test(location.href)?'pjoin'
     '<div class="err" id="err"></div><button class="btn" id="go" style="margin-top:14px">로그인</button>'+
     '<button class="btn ghost" data-auth="join" style="margin-top:10px">처음이에요 · 고객사 가입</button>'+
     '<button class="muted sm" data-auth="pjoin" style="display:block;margin:16px auto 0">청소 업체이신가요? <b style="color:var(--ok)">협력 업체로 가입</b></button>'+
-    '<button class="muted xs" data-auth="admin" style="display:block;margin:14px auto 0">대표님 전용 계정 만들기</button>'+
+    (phSetup()?'<button class="muted xs" data-auth="admin" style="display:block;margin:14px auto 0">대표님 전용 계정 만들기</button>':'')+
     '<p class="muted xs" style="text-align:center;margin:12px 0 0">비밀번호를 잊으셨으면 <a href="tel:'+PHONE_DEFAULT+'" class="b" style="color:var(--blue)">'+PHONE_DEFAULT+'</a>로 전화 주세요</p>';
   else if(mode==='join')f='<h3 style="margin:0 0 2px;font-size:19px;font-weight:800">고객사 가입</h3><p class="muted sm" style="margin:0 0 6px">1분이면 끝나요. 세금계산서용 정보는 나중에 넣어도 돼요</p>'+
     '<div class="fld"><label>회사 이름</label><input class="in" id="jname" placeholder="예) 김포 ○○상사"></div>'+
@@ -947,7 +949,7 @@ function vMe(){var c=S.me.company;
 function acctBlock(){return '<div class="sec"><h2>계정</h2></div><div class="card"><div class="fld" style="margin-top:0"><label>새 비밀번호</label><input class="in" type="password" id="npw" autocomplete="new-password" placeholder="6자 이상"></div><button class="btn soft sm" id="pwgo" style="margin-top:10px">비밀번호 바꾸기</button></div>'+
     '<div class="card" style="margin-top:10px"><a class="row" href="tel:'+esc(phoneNo())+'"><div class="ic t-v" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center">'+I.phone+'</div><div class="grow"><b>피에이치클린 전화</b><div class="muted xs">'+esc(phoneNo())+'</div></div></a><div id="instslot"></div></div>'+
     '<button class="btn ghost" id="lout" style="margin-top:16px">로그아웃</button>'+
-    (S.me.is_admin?'<button class="btn" data-go="a/today" style="margin-top:10px">대표님 화면으로</button>':S.me.company?'<button class="muted xs" id="admin" style="display:block;margin:22px auto 0">대표님 화면 열기</button>':'')+
+    (S.me.is_admin?'<button class="btn" data-go="a/today" style="margin-top:10px">대표님 화면으로</button>':S.me.company&&phSetup()?'<button class="muted xs" id="admin" style="display:block;margin:22px auto 0">대표님 화면 열기</button>':'')+
     (S.mode==='demo'?'<button class="muted xs" id="dreset" style="display:block;margin:10px auto 0">체험 데이터 지우기</button>':'')+
     '<div class="foot">피에이치클린 앱 · '+esc(window.PHC_BUILD)+'</div>'}
 function bindAcct(){
