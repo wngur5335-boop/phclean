@@ -140,7 +140,7 @@ aside li.y::before{background:var(--yel)}aside li.r::before{background:var(--bad
   <aside id="detail" aria-live="polite"></aside>
 </section>
 
-<section class="wrap opt">
+<section class="wrap opt" hidden style="display:none"><!-- 12-30 대표님: 월 횟수 맞추기 비교는 쓰지 않음 -->
   <h2 id="optTitle">가상 10년 동안 규칙 일곱 가지를 돌려 보는 중이에요</h2>
   <p class="lead">2027~2036년 공휴일 × 방문 요일 13가지 × 규칙 7가지를 모두 돌립니다. 고르는 기준은 '고객 불만 없이, 대표님 부담은 가장 적게'예요. 고객 불만은 기준보다 2번 이상 모자란 달, 1년 합계가 기준에 못 미친 해, 청소 없이 18일 넘게 빈 경우를 셉니다. 이게 0인 규칙 중에서 더 가는 청소(1)와 쓰레기만 가는 날(0.3)이 가장 적은 규칙이 이깁니다. 1번만 모자란 달은 5번 든 달과 연간 기준으로 메워져 불만으로 세지 않아요.</p>
   <div class="prog"><div id="prog"></div></div>
@@ -164,7 +164,7 @@ const PRESETS = [
   { n: '에어로젤', s: '토', d: [5] },
   { n: '진코', s: '일', d: [6] }
 ];
-const RULE_ORDER = ['PH', 'BD', 'B', 'A', 'D', 'C', 'B2'];
+const RULE_ORDER = ['PH', 'A', 'BD', 'B', 'D', 'C', 'B2'];
 let st = { days: [0, 2, 4], rule: 'PH', hosp: true, year: 2027, sel: 5 };
 let res = null, timer = null;
 
@@ -201,13 +201,13 @@ function draw() {
   res = S.simulate({ year: st.year, days: st.days, rule: st.rule, hosp: st.hosp });
   const t = res.total, k = st.days.length;
   const daysTxt = st.days.map(d => DOW[d]).join('·');
-  $('lead').innerHTML = `<b>${daysTxt}</b> 현장은 월 <b>${4 * k}회</b>가 기준이에요. ${st.year}년 계약 요일은 ${t.sched}일이고, 쉬는 날과 대체 방문은 아래 달력에 색으로 보여요.`;
+  $('lead').innerHTML = `<b>${daysTxt}</b> 현장은 월 ${4 * k}회 계약이라 <b>1년 ${48 * k}회</b> 근처면 돼요. 공휴일은 그냥 쉬고, 5번 가는 달이 있어 연간으로 맞춰져요. ${st.year}년 계약 요일은 ${t.sched}일이에요.`;
   const F = [
     ['key', t.actual, '1년 실제 청소 횟수'],
     ['', t.hol, '공휴일 휴무'],
     ['', t.mw, '명절 주말 휴무'],
     ['', t.make + t.boost, t.boost ? '대체·보강' : '대체 방문'],
-    ['', t.shortMonths, '기준보다 적은 달'],
+    ['', (t.actual - 48 * k >= 0 ? '+' : '') + (t.actual - 48 * k), '연간 기준 ' + 48 * k + '회와 차이'],
     ['', t.gap + '일', '가장 긴 청소 공백']
   ];
   if (t.hosp) F.splice(4, 0, ['', t.hosp, '병원 명절 방문']);
@@ -215,9 +215,9 @@ function draw() {
   $('figs').innerHTML = F.map(([c, v, l]) => `<div class="fig ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
   const A = S.simulate({ year: st.year, days: st.days, rule: 'A', hosp: false }).total;
   const s2 = res.months.filter(m => m.short >= 2).length, s1 = res.months.filter(m => m.short === 1).length, diff = t.actual - t.base;
-  $('verdict').innerHTML = `1년 청소는 <b>${t.actual}번</b>으로 1년 기준 ${t.base}번보다 ${diff >= 0 ? diff + '번 많아요' : -diff + '번 적어요'}. `
-    + (s2 ? `기준보다 2번 이상 모자란 달이 ${s2}개 있어요. ` : '') + (s1 ? `1번만 모자란 달은 ${s1}개예요. ` : (s2 ? '' : '모든 달이 기준을 채워요. '))
-    + `더 가는 청소 ${t.make + t.boost}번${t.hosp ? `, 병원 명절 청소 ${t.hosp}번` : ''}${t.trash ? `, 쓰레기만 가는 날 ${t.trash}번` : ''}.`;
+  const yd = t.actual - 48 * k;
+  $('verdict').innerHTML = `1년 청소는 <b>${t.actual}번</b>으로 계약 기준 연 ${48 * k}회보다 ${yd >= 0 ? yd + '번 많아요' : -yd + '번 적어요'}`
+    + `(${Math.round(t.actual / (48 * k) * 100)}%). 월 횟수를 맞추려고 따로 가는 청소는 없어요` + (t.make + t.boost ? `(이 규칙은 ${t.make + t.boost}번 더 가요)` : '') + `${t.trash ? `, 쓰레기만 가는 날 ${t.trash}번` : ''}.`;
   $('cal').innerHTML = res.months.map(mo => month(mo)).join('');
   if (st.sel < 1 || st.sel > 12) st.sel = 1;
   paintSel(); detail();
@@ -233,8 +233,8 @@ function month(mo) {
     g += `<span class="c ${cls}"${tip ? ` title="${tip}"` : ''}>${d}</span>`;
   }
   const fixed = mo.make.length + mo.boost.length;
-  const cc = mo.short ? 'bad' : fixed ? 'fix' : 'ok';
-  return `<button class="mon" data-m="${m}" aria-label="${m}월 자세히"><div class="mh"><b>${m}월</b><span class="cnt ${cc}">${mo.actual} / 기준 ${mo.base}</span></div><div class="g">${g}</div></button>`;
+  const cc = fixed ? 'fix' : 'ok';
+  return `<button class="mon" data-m="${m}" aria-label="${m}월 자세히"><div class="mh"><b>${m}월</b><span class="cnt ${cc}">${mo.actual}회</span></div><div class="g">${g}</div></button>`;
 }
 
 function paintSel() { document.querySelectorAll('.mon').forEach(b => b.classList.toggle('sel', +b.dataset.m === st.sel)); }
@@ -246,16 +246,15 @@ function detail() {
   const hol = mo.keys.filter(x => res.cell[x].t === 'hol');
   if (hol.length) L.push(['r', `공휴일(${hol.map(x => res.H[x]).join(', ')})이라 ${list(hol)}에 쉬어요.`]);
   const mw = mo.keys.filter(x => res.cell[x].t === 'mw' || res.cell[x].was === 'mw');
-  if (mw.length) L.push(['o', `설·추석이 있는 주의 주말이라 ${list(mw)}에 쉬어요. 약정 휴무라 기준에서도 ${mw.length}번 빼고 세요(월 ${4 * k}회 → ${mo.base}회).`]);
+  if (mw.length) L.push(['o', `설·추석이 있는 주의 주말이라 ${list(mw)}에 쉬어요.`]);
   const hp = mo.keys.filter(x => res.cell[x].t === 'hosp');
   if (hp.length) L.push(['b', `병원은 ${list(hp)}에 한 번 가요(${hp.map(x => res.cell[x].note).join(', ')}).`]);
   const tr = mo.keys.concat(mo.trash || []).filter((x, i, a) => a.indexOf(x) === i && res.cell[x] && res.cell[x].t === 'trash').sort();
   if (tr.length) L.push(['g', `${list(tr)}에 쓰레기 배출만 하러 가요(${tr.map(x => res.cell[x].note).join(', ')}).`]);
-  L.push(['', `정기 방문만 세면 ${mo.visits}번, 기준은 ${mo.base}번이에요.`]);
+  L.push(['', `이번 달 청소는 ${mo.actual}번이에요. 월 횟수는 따로 맞추지 않고 1년 ${48 * k}회 근처로 봐요.`]);
   if (mo.make.length) L.push(['y', `${list(mo.make.slice().sort())}에 대체 방문해요(${mo.make.slice().sort().map(x => res.cell[x].note).join(', ')}).`]);
   if (mo.boost.length) L.push(['y', `비는 평일이 없어서 ${list(mo.boost.slice().sort())} 방문 때 작업 시간을 늘려 보강해요.`]);
-  if (mo.short) L.push([mo.short >= 2 ? 'r' : 'o', `이 규칙이면 기준보다 ${mo.short}번 덜 가요.${mo.short === 1 && res.total.actual >= res.total.base ? ' 1년 합계로는 기준보다 많이 가요.' : ''}`]);
-  else if (!mo.make.length && !mo.boost.length && mo.visits >= mo.base) L.push(['g', mo.visits > mo.base ? `기준보다 ${mo.visits - mo.base}번 더 가는 달이라 대체가 필요 없어요. 추가 비용도 없어요.` : '기준을 그대로 채워서 대체가 필요 없어요.']);
+  if (mo.sched > 4 * k) L.push(['g', '5번 든 요일이 있는 달이라 1년 횟수를 채워 줘요. 추가 비용은 없어요.']);
   $('detail').innerHTML = `<h3>${st.year}년 ${st.sel}월</h3><p class="sub">${S.RULES[st.rule].name} 규칙${st.hosp ? ' · 병원 명절 1회' : ''}</p><ul>${L.map(([c, t]) => `<li class="${c}">${t}</li>`).join('')}</ul>`;
 }
 

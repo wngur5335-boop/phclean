@@ -86,7 +86,7 @@
     C: { name: '1년 합계 맞추기', short: '연간 기준' },
     B: { name: '월 기준 맞추기', short: '월 횟수만' },
     BD: { name: '월 기준 + 2주 공백 막기', short: '고객 쪽 최대' },
-    PH: { name: '주 2회 이상은 쓰레기 배출', short: '12/29 최종' }
+    PH: { name: '대체 없음 + 연속 휴무 쓰레기 배출', short: '12/30 최종' }
   };
 
   // 한 해 시뮬레이션
@@ -151,7 +151,8 @@
       }
     }
     const rule0 = opt.rule;
-    const rule = rule0 === 'PH' ? (k <= 1 ? 'BD' : 'TRASH') : rule0;
+    // 12-30 대표님: 월 횟수(월 4회 등)를 맞추려는 대체 청소는 하지 않음. 주 1회는 그냥 쉬고, 주 2회 이상은 연속 2회 휴무 때 쓰레기 배출만
+    const rule = rule0 === 'PH' ? (k <= 1 ? 'A' : 'TRASH') : rule0;
     const md = kk => (+kk.slice(5, 7)) + '/' + (+kk.slice(8));
     const res_has = (x, kk) => cell[x] && cell[x].note && cell[x].note.startsWith((+kk.slice(5, 7)) + '/' + (+kk.slice(8)) + ' ');
     if (rule === 'B' || rule === 'B2') {
@@ -186,7 +187,7 @@
         else run = 0;
       }
       // 불만 막는 선: 한 달에 기준보다 2번 이상 모자라면 1번만 청소로 대체(쓰레기만 가던 날은 대체 청소로 바꿈)
-      if (!opt.noGuard) for (const mo of months) {
+      if (!opt.noGuard && rule0 !== 'PH') for (const mo of months) {
         const need = mo.base - mo.visits >= 2 ? mo.base - mo.visits - 1 : 0;
         const hs = mo.hol.slice().sort().reverse();
         for (let i = 0; i < need && i < hs.length; i++) {
