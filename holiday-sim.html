@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>휴무 시뮬레이터</title>
+<meta name="claude:search" content="정기청소 방문 요일을 고르면 한 해 달력에 공휴일 휴무, 명절 주간 휴무, 대체 방문이 색으로 표시되는 시뮬레이터입니다. 대체 규칙 다섯 가지를 여러 해에 돌려 비교하고 가장 나은 규칙을 보여 줍니다. 흰 바탕에 노란 강조, 달력 열두 장 구성입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6673,#9aa6b2);--line:light-dark(#e3e7ec,#26303a);--panel:light-dark(#f5f7f9,#171d23);
+--yel:#ffd84a;--yink:#101418;
+--visit:light-dark(#334255,#c9d4e0);--visitInk:light-dark(#fff,#101418);
+--hol:light-dark(#fde4e4,#4a1d1f);--holInk:light-dark(#b42318,#ff9b94);
+--mw:light-dark(#ffe9cf,#4a3115);--mwInk:light-dark(#9a4a00,#ffbf73);
+--hosp:light-dark(#1f5fd1,#6ea2ff);--hospInk:light-dark(#fff,#0d1420);
+--trash:light-dark(#d5f0ea,#173a33);--trashInk:light-dark(#0b6b57,#7fdcc5);--ok:light-dark(#127a4b,#5fd39b);--bad:light-dark(#b42318,#ff9b94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{padding:28px 0 8px}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Manrope,"Noto Sans KR",sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+h2{font:800 26px/1.15 Manrope,"Noto Sans KR",sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+.lead{font-size:17px;color:var(--mute);max-width:70ch;margin:0}
+.lead b{color:var(--ink)}
+.ctl{display:grid;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{font-size:14px;font-weight:700;color:var(--mute);width:84px;flex:none}
+button,select{font:inherit;color:inherit}
+.chip,.day,.seg button{min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:700;font-size:15px}
+.day{width:48px;padding:0}
+.day[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chip small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--yel);color:var(--yink);border-color:var(--yel)}
+.seg button em{font-style:normal;font-weight:500;font-size:12px;margin-left:6px;opacity:.75}
+select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-weight:700;font-size:16px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
+.tog input{width:22px;height:22px;accent-color:var(--hosp)}
+:focus-visible{outline:3px solid var(--hosp);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:18px 0 6px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fig{padding:14px 16px;border-inline-end:1px solid var(--line)}
+.fig:last-child{border:0}
+.fig b{display:block;font:800 34px/1.1 Manrope,sans-serif}
+.fig span{font-size:13px;color:var(--mute)}
+.fig.key{background:var(--yel);color:var(--yink)}.fig.key span{color:var(--yink)}
+.verdict{font-size:17px;margin:10px 0 4px}
+.verdict b{background:var(--yel);color:var(--yink);padding:0 4px;border-radius:4px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;padding:16px 0 32px}
+@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}
+.mon{border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:var(--bg);text-align:start;transition:border-color .2s,transform .2s}
+.mon:hover{border-color:var(--mute)}
+.mon.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.mon.play{transform:translateY(-3px)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:6px}
+.mh b{font:800 18px Manrope,"Noto Sans KR",sans-serif}
+.cnt{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--panel)}
+.cnt.ok{color:var(--ok)}.cnt.bad{color:var(--bad);background:var(--hol)}.cnt.fix{background:var(--yel);color:var(--yink)}
+.g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:12px;text-align:center}
+.g .h{color:var(--mute);font-weight:700;padding-bottom:2px}
+.g .h:nth-child(6),.g .h:nth-child(7){color:var(--holInk)}
+.c{aspect-ratio:1;display:grid;place-items:center;border-radius:6px;font-weight:600;color:var(--mute);font-size:12.5px}
+.c.ph{color:var(--holInk);font-weight:800}
+.c.visit{background:var(--visit);color:var(--visitInk)}
+.c.hol{background:var(--hol);color:var(--holInk);text-decoration:line-through;font-weight:800}
+.c.mw{background:var(--mw);color:var(--mwInk);text-decoration:line-through;font-weight:800}
+.c.make{background:var(--yel);color:var(--yink);font-weight:800}
+.c.boost{background:var(--visit);color:var(--visitInk);box-shadow:inset 0 0 0 3px var(--yel)}
+.c.hosp{background:var(--hosp);color:var(--hospInk);font-weight:800}
+.c.trash{background:var(--trash);color:var(--trashInk);font-weight:800}
+.keyrow{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:0 0 12px}
+.keyrow i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+aside{position:sticky;top:12px;align-self:start;background:var(--panel);border-radius:14px;padding:18px}
+@media(max-width:960px){aside{position:static}}
+aside h3{margin:0 0 4px;font:800 22px Manrope,"Noto Sans KR",sans-serif}
+aside .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+aside ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+aside li{font-size:15px;line-height:1.5;padding-inline-start:14px;position:relative}
+aside li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--mute)}
+aside li.y::before{background:var(--yel)}aside li.r::before{background:var(--bad)}aside li.o::before{background:var(--mwInk)}aside li.b::before{background:var(--hosp)}aside li.g::before{background:var(--ok)}
+.play-btn{min-height:44px;border:0;border-radius:10px;padding:0 16px;font-weight:800;background:var(--ink);color:var(--bg);cursor:pointer;font-size:15px}
+.bars{display:grid;gap:10px;margin-top:14px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr)}}
+.bar .nm{font-weight:800;font-size:15px}.bar .nm small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.track{display:grid;gap:4px}
+.ln{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.ln .fill{height:14px;border-radius:4px;background:var(--bad);flex:none;min-width:3px;transition:width .5s}
+.ln .fill.m{background:var(--visit)}
+.bar.win{background:var(--yel);color:var(--yink);border-radius:12px;padding:10px 12px;margin:0 -12px}
+.bar.win small,.bar.win .ln{color:var(--yink)}
+.opt{border-top:1px solid var(--line);padding:28px 0 40px}
+.prog{height:8px;background:var(--panel);border-radius:99px;overflow:hidden;margin:12px 0}
+.prog div{height:100%;width:0;background:var(--ink);transition:width .1s}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>휴무 시뮬레이터</h1>
+  <p class="lead" id="lead">방문 요일과 규칙을 고르면 한 해 달력에서 쉬는 날과 대체 방문이 바로 보여요.</p>
+</header>
+
+<section class="wrap ctl" aria-label="설정">
+  <div class="row"><span class="lab">고객사 예시</span><div class="row" id="presets"></div></div>
+  <div class="row"><span class="lab">방문 요일</span><div class="row" id="days"></div></div>
+  <div class="row"><span class="lab">대체 규칙</span><div class="seg" id="rules"></div></div>
+  <div class="row"><span class="lab">연도</span>
+    <select id="year" aria-label="연도"></select>
+    <label class="tog"><input type="checkbox" id="hosp"> 병원: 명절 주간에도 1회 방문</label>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="figs" id="figs"></div>
+  <p class="verdict" id="verdict"></p>
+</section>
+
+<section class="wrap main">
+  <div>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="keyrow">
+        <span><i style="background:var(--visit)"></i>정기 방문</span>
+        <span><i style="background:var(--hol)"></i>공휴일 휴무</span>
+        <span><i style="background:var(--mw)"></i>명절 주간 휴무</span>
+        <span><i style="background:var(--yel)"></i>대체 방문</span>
+        <span><i style="background:var(--visit);box-shadow:inset 0 0 0 3px var(--yel)"></i>보강(작업 늘림)</span>
+        <span><i style="background:var(--hosp)"></i>병원 명절 1회</span>
+        <span><i style="background:var(--trash)"></i>쓰레기 배출만</span>
+      </div>
+      <button class="play-btn" id="play">한 달씩 돌려 보기</button>
+    </div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <aside id="detail" aria-live="polite"></aside>
+</section>
+
+<section class="wrap opt">
+  <h2 id="optTitle">가상 10년 동안 규칙 일곱 가지를 돌려 보는 중이에요</h2>
+  <p class="lead">2027~2036년 공휴일 × 방문 요일 13가지 × 규칙 7가지를 모두 돌립니다. 고르는 기준은 '고객 불만 없이, 대표님 부담은 가장 적게'예요. 고객 불만은 기준보다 2번 이상 모자란 달, 1년 합계가 기준에 못 미친 해, 청소 없이 18일 넘게 빈 경우를 셉니다. 이게 0인 규칙 중에서 더 가는 청소(1)와 쓰레기만 가는 날(0.3)이 가장 적은 규칙이 이깁니다. 1번만 모자란 달은 5번 든 달과 연간 기준으로 메워져 불만으로 세지 않아요.</p>
+  <div class="prog"><div id="prog"></div></div>
+  <div class="bars" id="bars"></div>
+  <button class="play-btn" id="rerun" style="margin-top:16px">다시 돌리기</button>
+  <p class="note">2027년은 앱 공휴일 표와 같은 실제 날짜예요. 2028년부터는 대체공휴일 규칙으로 만든 추정 공휴일이라 실제와 다를 수 있어요(선거일 등 임시공휴일은 빠짐). 여름휴가 1회는 날짜가 정해지면 따로 빠져요.</p>
+</section>
+
+<script src="holiday-sim.js"></script>
+<script>
+{
+const S = window.PHSim, $ = id => document.getElementById(id);
+const DOW = S.DOW;
+const PRESETS = [
+  { n: '엠텍·로지원', s: '금 주 1회', d: [4] },
+  { n: '마이해빛', s: '월·수', d: [0, 2] },
+  { n: '텐퍼장기', s: '화·목', d: [1, 3] },
+  { n: '더숲·참좋·걸바', s: '월·수·금 병원', d: [0, 2, 4], h: true },
+  { n: '월요일 주 1회', s: '가장 많이 빠짐', d: [0] },
+  { n: '주 5회', s: '월~금', d: [0, 1, 2, 3, 4] },
+  { n: '에어로젤', s: '토', d: [5] },
+  { n: '진코', s: '일', d: [6] }
+];
+const RULE_ORDER = ['PH', 'BD', 'B', 'A', 'D', 'C', 'B2'];
+let st = { days: [0, 2, 4], rule: 'PH', hosp: true, year: 2027, sel: 5 };
+let res = null, timer = null;
+
+function start(saved) {
+  if (saved && Array.isArray(saved.days)) st = Object.assign(st, saved);
+  $('year').innerHTML = S.YEARS.map(y => `<option value="${y}">${y}년${y === 2027 ? ' (실제)' : ' (가상)'}</option>`).join('');
+  $('days').innerHTML = DOW.map((d, i) => `<button class="day" data-d="${i}" aria-label="${d}요일">${d}</button>`).join('');
+  $('presets').innerHTML = PRESETS.map((p, i) => `<button class="chip" data-p="${i}">${p.n}<small>${p.s}</small></button>`).join('');
+  $('rules').innerHTML = RULE_ORDER.map(r => `<button data-r="${r}">${S.RULES[r].name}<em>${S.RULES[r].short}</em></button>`).join('');
+  $('days').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const d = +b.dataset.d; st.days = st.days.includes(d) ? st.days.filter(x => x !== d) : [...st.days, d].sort(); draw(); };
+  $('presets').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = PRESETS[+b.dataset.p]; st.days = p.d.slice(); st.hosp = !!p.h; draw(); };
+  $('rules').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; st.rule = b.dataset.r; draw(); };
+  $('year').onchange = e => { st.year = +e.target.value; draw(); };
+  $('hosp').onchange = e => { st.hosp = e.target.checked; draw(); };
+  $('cal').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; stop(); st.sel = +b.dataset.m; paintSel(); detail(); };
+  $('play').onclick = () => timer ? stop() : play();
+  $('rerun').onclick = runTournament;
+  window.claude?.hot?.snapshot?.(() => st);
+  draw();
+  runTournament();
+}
+
+const kd = k => +k.slice(8), km = k => +k.slice(5, 7);
+const md = k => km(k) + '/' + kd(k);
+const wd = k => DOW[(new Date(+k.slice(0, 4), km(k) - 1, kd(k)).getDay() + 6) % 7];
+const list = ks => ks.map(k => md(k) + '(' + wd(k) + ')').join(', ');
+
+function draw() {
+  document.querySelectorAll('.day').forEach(b => b.setAttribute('aria-pressed', st.days.includes(+b.dataset.d)));
+  document.querySelectorAll('[data-p]').forEach(b => { const p = PRESETS[+b.dataset.p]; b.setAttribute('aria-pressed', p.d.join() === st.days.join() && !!p.h === st.hosp); });
+  document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === st.rule));
+  $('year').value = st.year; $('hosp').checked = st.hosp;
+  if (!st.days.length) { $('cal').innerHTML = '<p>방문 요일을 하나 이상 골라 주세요.</p>'; $('figs').innerHTML = ''; $('verdict').textContent = ''; $('detail').innerHTML = ''; return; }
+  res = S.simulate({ year: st.year, days: st.days, rule: st.rule, hosp: st.hosp });
+  const t = res.total, k = st.days.length;
+  const daysTxt = st.days.map(d => DOW[d]).join('·');
+  $('lead').innerHTML = `<b>${daysTxt}</b> 현장은 월 <b>${4 * k}회</b>가 기준이에요. ${st.year}년 계약 요일은 ${t.sched}일이고, 쉬는 날과 대체 방문은 아래 달력에 색으로 보여요.`;
+  const F = [
+    ['key', t.actual, '1년 실제 청소 횟수'],
+    ['', t.hol, '공휴일 휴무'],
+    ['', t.mw, '명절 주간 휴무'],
+    ['', t.make + t.boost, t.boost ? '대체·보강' : '대체 방문'],
+    ['', t.shortMonths, '기준보다 적은 달'],
+    ['', t.gap + '일', '가장 긴 청소 공백']
+  ];
+  if (t.hosp) F.splice(4, 0, ['', t.hosp, '병원 명절 방문']);
+  if (t.trash) F.splice(4, 0, ['', t.trash, '쓰레기 배출만']);
+  $('figs').innerHTML = F.map(([c, v, l]) => `<div class="fig ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  const A = S.simulate({ year: st.year, days: st.days, rule: 'A', hosp: false }).total;
+  const s2 = res.months.filter(m => m.short >= 2).length, s1 = res.months.filter(m => m.short === 1).length, diff = t.actual - t.base;
+  $('verdict').innerHTML = `1년 청소는 <b>${t.actual}번</b>으로 1년 기준 ${t.base}번보다 ${diff >= 0 ? diff + '번 많아요' : -diff + '번 적어요'}. `
+    + (s2 ? `기준보다 2번 이상 모자란 달이 ${s2}개 있어요. ` : '') + (s1 ? `1번만 모자란 달은 ${s1}개예요. ` : (s2 ? '' : '모든 달이 기준을 채워요. '))
+    + `더 가는 청소 ${t.make + t.boost}번${t.hosp ? `, 병원 명절 청소 ${t.hosp}번` : ''}${t.trash ? `, 쓰레기만 가는 날 ${t.trash}번` : ''}.`;
+  $('cal').innerHTML = res.months.map(mo => month(mo)).join('');
+  if (st.sel < 1 || st.sel > 12) st.sel = 1;
+  paintSel(); detail();
+}
+
+function month(mo) {
+  const y = st.year, m = mo.m, first = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
+  let g = DOW.map(d => `<span class="h">${d}</span>`).join('') + '<span></span>'.repeat(first);
+  for (let d = 1; d <= n; d++) {
+    const k = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, c = res.cell[k], h = res.H[k];
+    const cls = c ? c.t : (h ? 'ph' : '');
+    const tip = [h, c && c.note].filter(Boolean).join(' · ');
+    g += `<span class="c ${cls}"${tip ? ` title="${tip}"` : ''}>${d}</span>`;
+  }
+  const fixed = mo.make.length + mo.boost.length;
+  const cc = mo.short ? 'bad' : fixed ? 'fix' : 'ok';
+  return `<button class="mon" data-m="${m}" aria-label="${m}월 자세히"><div class="mh"><b>${m}월</b><span class="cnt ${cc}">${mo.actual} / 기준 ${mo.base}</span></div><div class="g">${g}</div></button>`;
+}
+
+function paintSel() { document.querySelectorAll('.mon').forEach(b => b.classList.toggle('sel', +b.dataset.m === st.sel)); }
+
+function detail() {
+  if (!res) return;
+  const mo = res.months[st.sel - 1], k = st.days.length, L = [];
+  L.push(['', `계약 요일(${st.days.map(d => DOW[d]).join('·')})이 이번 달에 ${mo.sched}번 있어요.${mo.sched > 4 * k ? ' 5번 든 요일이 있는 달이에요.' : ''}`]);
+  const hol = mo.keys.filter(x => res.cell[x].t === 'hol');
+  if (hol.length) L.push(['r', `공휴일(${hol.map(x => res.H[x]).join(', ')})이라 ${list(hol)}에 쉬어요.`]);
+  const mw = mo.keys.filter(x => res.cell[x].t === 'mw' || res.cell[x].was === 'mw');
+  if (mw.length) L.push(['o', `명절 주간이라 ${list(mw)}에 쉬어요. 약정 휴무라 기준에서도 ${mw.length}번 빼고 세요(월 ${4 * k}회 → ${mo.base}회).`]);
+  const hp = mo.keys.filter(x => res.cell[x].t === 'hosp');
+  if (hp.length) L.push(['b', `병원은 ${list(hp)}에 한 번 가요(${hp.map(x => res.cell[x].note).join(', ')}).`]);
+  const tr = mo.keys.concat(mo.trash || []).filter((x, i, a) => a.indexOf(x) === i && res.cell[x] && res.cell[x].t === 'trash').sort();
+  if (tr.length) L.push(['g', `${list(tr)}에 쓰레기 배출만 하러 가요(${tr.map(x => res.cell[x].note).join(', ')}).`]);
+  L.push(['', `정기 방문만 세면 ${mo.visits}번, 기준은 ${mo.base}번이에요.`]);
+  if (mo.make.length) L.push(['y', `${list(mo.make.slice().sort())}에 대체 방문해요(${mo.make.slice().sort().map(x => res.cell[x].note).join(', ')}).`]);
+  if (mo.boost.length) L.push(['y', `비는 평일이 없어서 ${list(mo.boost.slice().sort())} 방문 때 작업 시간을 늘려 보강해요.`]);
+  if (mo.short) L.push([mo.short >= 2 ? 'r' : 'o', `이 규칙이면 기준보다 ${mo.short}번 덜 가요.${mo.short === 1 && res.total.actual >= res.total.base ? ' 1년 합계로는 기준보다 많이 가요.' : ''}`]);
+  else if (!mo.make.length && !mo.boost.length && mo.visits >= mo.base) L.push(['g', mo.visits > mo.base ? `기준보다 ${mo.visits - mo.base}번 더 가는 달이라 대체가 필요 없어요. 추가 비용도 없어요.` : '기준을 그대로 채워서 대체가 필요 없어요.']);
+  $('detail').innerHTML = `<h3>${st.year}년 ${st.sel}월</h3><p class="sub">${S.RULES[st.rule].name} 규칙${st.hosp ? ' · 병원 명절 1회' : ''}</p><ul>${L.map(([c, t]) => `<li class="${c}">${t}</li>`).join('')}</ul>`;
+}
+
+function play() {
+  $('play').textContent = '멈추기';
+  st.sel = 0;
+  const step = () => {
+    document.querySelectorAll('.mon.play').forEach(b => b.classList.remove('play'));
+    st.sel++;
+    if (st.sel > 12) { st.sel = 12; stop(); return; }
+    paintSel(); detail();
+    const b = document.querySelector(`.mon[data-m="${st.sel}"]`); b?.classList.add('play');
+    b?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  step(); timer = setInterval(step, 1800);
+}
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '한 달씩 돌려 보기'; document.querySelectorAll('.mon.play').forEach(b => b.classList.remove('play')); }
+
+function runTournament() {
+  $('rerun').disabled = true; $('bars').innerHTML = '';
+  $('optTitle').textContent = '가상 10년 동안 규칙 일곱 가지를 돌려 보는 중이에요';
+  const keys = RULE_ORDER, acc = {}; keys.forEach(r => acc[r] = S.blank());
+  const jobs = []; keys.forEach(r => S.PATTERNS.forEach(p => S.YEARS.forEach(y => jobs.push([r, p, y]))));
+  let i = 0;
+  const tick = () => {
+    const end = Math.min(jobs.length, i + 25);
+    for (; i < end; i++) { const [r, p, y] = jobs[i]; S.addRun(acc[r], S.simulate({ year: y, days: p, rule: r })); }
+    $('prog').style.width = (i / jobs.length * 100) + '%';
+    if (i < jobs.length) setTimeout(tick, 16); else finish(acc, jobs.length);
+  };
+  tick();
+}
+function finish(acc, all) {
+  const keys = Object.keys(acc).sort((a, b) => S.score(acc[a]) - S.score(acc[b]));
+  const best = keys[0];
+  const maxC = Math.max(...keys.map(r => S.complaints(acc[r])), 1), maxB = Math.max(...keys.map(r => S.burden(acc[r])), 1);
+  $('optTitle').textContent = `${all}번 돌려 보니 '${S.RULES[best].name}'이 고객 불만 없이 부담이 가장 적어요`;
+  $('bars').innerHTML = keys.map(r => {
+    const a = acc[r], c = S.complaints(a), b = S.burden(a);
+    return `<div class="bar${r === best ? ' win' : ''}"><div class="nm">${S.RULES[r].name}<small>${S.RULES[r].short}</small></div>
+      <div class="track"><div class="ln"><span class="fill" style="width:${c / maxC * 70}%"></span>고객 불만 ${c}번 (2번 이상 모자란 달 ${a.short2} · 1년 미달 ${a.yshort} · 18일 넘는 공백 ${a.long3})</div>
+      <div class="ln"><span class="fill m" style="width:${b / maxB * 70}%"></span>더 가는 청소 ${a.make}번 · 쓰레기만 ${a.trash}번 (1번만 모자란 달 ${a.short1}개)</div></div></div>`;
+  }).join('');
+  $('rerun').disabled = false;
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
