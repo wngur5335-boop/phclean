@@ -151,8 +151,8 @@
       }
     }
     const rule0 = opt.rule;
-    // 12-30 대표님: 월 횟수(월 4회 등)를 맞추려는 대체 청소는 하지 않음. 주 1회는 그냥 쉬고, 주 2회 이상은 연속 2회 휴무 때 쓰레기 배출만
-    const rule = rule0 === 'PH' ? (k <= 1 ? 'A' : 'TRASH') : rule0;
+    // 12-30 대표님: 월 횟수(월 4회 등)를 맞추려는 대체 청소는 하지 않음. 주 1회는 휴무 두 번 이어지면 한 번 청소, 주 2회 이상은 연속 2회 휴무 때 쓰레기 배출만
+    const rule = rule0 === 'PH' ? (k <= 1 ? 'W1' : 'TRASH') : rule0;
     const md = kk => (+kk.slice(5, 7)) + '/' + (+kk.slice(8));
     const res_has = (x, kk) => cell[x] && cell[x].note && cell[x].note.startsWith((+kk.slice(5, 7)) + '/' + (+kk.slice(8)) + ' ');
     if (rule === 'B' || rule === 'B2') {
@@ -166,6 +166,15 @@
       for (const mo of months) {
         const need = mo.base - mo.visits, hs = mo.hol.slice().sort().reverse();
         for (let i = 0; i < need && i < hs.length; i++) makeUp(mo, hs[i], '월 기준');
+      }
+    }
+    if (rule === 'W1') {
+      // 12-30 대표님: 주 1회는 휴무가 두 번 이어지면 두 번째 휴무 대신 한 번은 청소하러 감(다음 비계약 평일, 그 달 안에 없으면 앞쪽, 그래도 없으면 다음 방문 보강)
+      let run = 0;
+      for (const kk of Object.keys(cell).sort()) {
+        const t = cell[kk].t;
+        if (t === 'hol' || t === 'mw') { run++; if (run % 2 === 0) makeUp(months[+kk.slice(5, 7) - 1], kk, '연속 2회'); }
+        else run = 0;
       }
     }
     if (rule === 'TRASH') {
