@@ -1725,7 +1725,7 @@ var PHN=(function(){
     d.item(R1);d.item(R2);d.item(RX);
     d.item('그 밖에 공휴일에 쓰레기 배출만 필요하신 경우, 별도 비용을 협의해 처리해 드립니다.');
     d.item('공휴일에도 청소가 필요하시면 1회 청소비의 1.5배로 진행해 드립니다.');
-    d.head(2,'폐기물 안내');d.item('소형 폐기물은 폐기물 스티커나 지정 봉투(마대 등)를 준비해 주시면 함께 배출해 드립니다.');d.item('가구·가전 등 대형 폐기물 처리는 정기청소에 포함되지 않습니다.');
+    d.head(2,'폐기물 안내');d.item('소형 폐기물은 폐기물 스티커나 지정 봉투(마대 등)를 준비해 주시면 함께 배출해 드립니다.');d.item('가구·가전 등 대형 폐기물 처리는 정기청소에 포함되지 않습니다.');d.item('계약할 때 정한 쓰레기통 외에 새로 늘어난 쓰레기통은 정기청소 범위에 들어가지 않습니다. 추가를 원하시면 따로 협의해 비용을 정해 드립니다.');d.item('피에이치클린이 관리하는 쓰레기통에는 스티커로 표시해 두겠습니다.');
     d.head(3,'서비스 제외 대상');['개인 책상 위','지정된 배출 장소 밖에 둔 재활용품(박스 등)','화분 물주기','반려동물 배설물 등 동물 관련 오염물'].forEach(function(s){d.item(s)});
     d.head(4,'청소비 미납 시');d.item('청소비가 2개월 이상 입금되지 않으면 정기청소가 중단되며, 입금이 확인되면 다시 시작합니다.');
     d.head(5,'고객사 준비물');d.item('일반 종량제 봉투(20L 또는 50L)는 고객사에서 준비해 주시기 바랍니다.');d.item('그 밖의 청소 장비와 세제는 모두 피에이치클린이 준비합니다.');
@@ -1801,7 +1801,7 @@ function drawHolDoc(){var ns=PHN.notices(),cust=PHN.S.cust,yrs=[];Object.keys(PH
   $('#ah').innerHTML='<p class="muted sm" style="margin:0 0 12px">공휴일 표와 고객사 방문 요일로 안내문 사진·PDF를 바로 만들어요. 고객사 앱에는 공휴일 7일 전 자동 안내 카드에서 같은 안내문을 볼 수 있어요.</p>'+top+'<div class="sec"><h2>다가오는 공휴일</h2></div>'+list+cs;
   var byCode=function(k){return cust.find(function(c){return c.code===k})};
   $$('[data-hy]').forEach(function(b){b.onclick=function(){var y=b.getAttribute('data-hy');holSheet(function(){return PHN.docAnnual(y)},y+'_정기청소_휴무일정')}});
-  $('#hct').onclick=function(){holSheet(function(){return PHN.docContract(null)},'정기청소_계약시_안내사항')};
+  $('#hct').onclick=function(){holSheet(function(){return PHN.docContract(null)},'정기청소_계약_시_안내사항')};
   $$('[data-hc]').forEach(function(b){b.onclick=function(){var cl=PHN.clusterOf(b.getAttribute('data-hc')),k=b.getAttribute('data-hk'),c=k?byCode(k):null;if(!cl)return;holSheet(function(){return PHN.docHoliday(cl,c)},PHN.fileName(cl,c))}});
   $$('[data-cy]').forEach(function(b){b.onclick=function(){var y=b.getAttribute('data-cy'),c=byCode(b.getAttribute('data-hk'));holSheet(function(){return PHN.docCustYear(c,y)},c.name+'_'+y+'_휴무일정')}})}
 
