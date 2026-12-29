@@ -280,7 +280,7 @@ var S={mode:'sb',sb:null,me:null,products:[],cart:{},view:'c',busy:false};
 try{S.cart=JSON.parse(localStorage.getItem('phc-cart')||'{}')}catch(_){S.cart={}}
 function saveCart(){try{localStorage.setItem('phc-cart',JSON.stringify(S.cart))}catch(_){}}
 
-/* 휴무 시뮬레이터 엔진 — 서류-휴일규정/simulator/engine.js(12-29 최종 규칙 'PH')를 옮김. 바꾼 점: opt.hol로 앱 공휴일 표를 받음 */
+/* 휴무 시뮬레이터 엔진 — 서류-휴일규정/simulator/engine.js(12-30 명절 정정 반영)를 옮김. 바꾼 점: opt.hol로 앱 공휴일 표를 받음, 대체·쓰레기 배출에 ref */
 /* 피에이치클린 휴무·대체 방문 시뮬레이션 엔진
    - 브라우저: window.PHSim, node: module.exports
    - 요일 번호: 0=월 … 6=일 (월요일 시작)
@@ -390,19 +390,21 @@ function saveCart(){try{localStorage.setItem('phc-cart',JSON.stringify(S.cart))}
     const { H, blocks } = opt.hol ? fromList(opt.hol, y) : holidays(y);
     const weeks = holidayWeeks(blocks);
     const MW = new Map(), MWE = new Map();
-    weeks.forEach(w => { w.weekdays.forEach(d => MW.set(d, w.name)); w.weekend.forEach(d => MWE.set(d, w.name)); });
+    // 12-30 대표님 정정: 설·추석은 연휴 날만 쉬고 그 주 나머지 평일은 계약대로 방문. 대명절 주간의 주말 방문만 쉼.
+    // 그래서 평일 '명절 주간 휴무'(MW)는 비워 두고 주말(MWE)만 써요. 병원 명절 1회 방문도 필요 없어져 꺼 둬요.
+    weeks.forEach(w => { w.weekend.forEach(d => MWE.set(d, w.name)); });
     const cell = {}; // key -> {t, note}
     // t: visit | hol | mw | make | boost | hosp | off
     for (let d = mk(y, 1, 1); d.getFullYear() === y; d = add(d, 1)) {
       const kk = key(d), w = dow(d);
       if (!days.has(w)) continue;
       if (w < 5 && MW.has(kk)) cell[kk] = { t: 'mw', note: MW.get(kk) + ' 주간' };
-      else if (w >= 5 && MWE.has(kk)) cell[kk] = { t: 'mw', note: MWE.get(kk) + ' 연휴' };
+      else if (w >= 5 && MWE.has(kk)) cell[kk] = { t: 'mw', note: MWE.get(kk) + ' 주말' };
       else if (w < 5 && H[kk]) cell[kk] = { t: 'hol', note: H[kk] };
       else cell[kk] = { t: 'visit' };
     }
     const weekdayPattern = [...days].some(x => x < 5);
-    if (opt.hosp && weekdayPattern) {
+    if (false && opt.hosp && weekdayPattern) {
       for (const w of weeks) {
         // 연휴가 끝난 뒤 첫 진료일, 그 주에 없으면 연휴 전 마지막 진료일
         const after = w.weekdays.find(d => d > w.lastHoliday && !H[d]);
@@ -568,8 +570,8 @@ function saveCart(){try{localStorage.setItem('phc-cart',JSON.stringify(S.cart))}
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PHSim = api;
 })(typeof window !== 'undefined' ? window : this);
 
-/* 앱에서 쓰는 휴무 계획: 서버 ph.plan_year와 같은 결과 (2027-01-01부터, 12-29 최종 규칙)
-   days: 앱 방문 요일(0=일 … 6=토), name: 고객사 이름(병원이면 명절 주간 1회 청소), hol: [{d,name,kind}] */
+/* 앱에서 쓰는 휴무 계획: 서버 ph.plan_year와 같은 결과 (2027-01-01부터, 12-29 최종 규칙 + 12-30 명절 정정)
+   days: 앱 방문 요일(0=일 … 6=토), name: 고객사 이름, hol: [{d,name,kind}] */
 function phIsHosp(n){return /(병원|의원|치과|한의원|클리닉|의료)/.test(String(n||''))}
 function phPlan(days,name,hol,from,to){var out=[],ed=(days||[]).map(function(d){return (Number(d)+6)%7});if(!ed.length)return out;
   for(var y=+from.slice(0,4);y<=+to.slice(0,4);y++){var r=window.PHSim.simulate({year:y,days:ed,rule:'PH',hosp:phIsHosp(name),hol:hol});
@@ -1633,7 +1635,7 @@ var PHN=(function(){
   function holMap(){var m={};if(S.hol&&S.hol.length)S.hol.forEach(function(h){m[h.d]=holName(h)});else BASE_HOL.forEach(function(x){m[x[0]]=x[1]});(S.cfg.extra||[]).forEach(function(x){m[x.d]=x.n});return m}
   function holList(){var l=S.hol&&S.hol.length?S.hol.map(function(h){return {d:h.d,name:h.name,kind:h.kind}}):BASE_HOL.map(function(x){return {d:x[0],name:x[1],kind:/대체공휴일/.test(x[1])?'대체공휴일':'공휴일'}});
     (S.cfg.extra||[]).forEach(function(x){l.push({d:x.d,name:x.n,kind:'임시공휴일'})});return l}
-  var ST={make:'대체 청소',boost:'작업 보강',trash:'쓰레기 배출',hosp:'명절 주간 청소'};
+  var ST={make:'대체 청소',boost:'작업 보강',trash:'쓰레기 배출',hosp:'명절 청소'};
   function clusters(H){var ds=Object.keys(H).sort(),out=[],cur=null;
     ds.forEach(function(d){if(cur&&(pd(d)-pd(cur.end))/864e5<=2){cur.dates.push(d);cur.end=d}else{cur={id:d,dates:[d],end:d};out.push(cur)}});
     out.forEach(function(c){var names=[];c.dates.forEach(function(d){var n=H[d].replace(/ ?(대체공휴일|연휴)$/,'').replace(/^설날$/,'설').replace('1월 1일(신정)','신정');if(names.indexOf(n)<0)names.push(n)});c.name=names.join('·')});
@@ -1670,12 +1672,15 @@ var PHN=(function(){
   function fonts(){fontCss();var wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
     return Promise.race([Promise.all([400,500,700,900].map(function(w){return document.fonts.load(NF(w,12),'가나다PH')})),wait(4000)]).catch(function(){})
       .then(function(){if(!LOGO.complete)return Promise.race([new Promise(function(r){LOGO.onload=LOGO.onerror=r}),wait(3000)])})}
-  function PDoc(){this.cv=document.createElement('canvas');this.cv.width=1240;this.cv.height=Math.round(PHT*KS);var x=this.x=this.cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,this.cv.width,this.cv.height);this.y=92;this.fs=11.5;this.lh=1.62;this.hg=6;this.rh=21}
+  /* 본문이 길면 아래 인사말·로고와 겹치지 않게 본문 전체를 같은 비율로 줄여요(ZOOM). render()가 한 번 그려 길이를 재고 두 번째에 맞춰 그려요 */
+  var ZOOM=1,FOOT_TOP=PHT-132;
+  function PDoc(){this.cv=document.createElement('canvas');this.cv.width=1240;this.cv.height=Math.round(PHT*KS);var x=this.x=this.cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,this.cv.width,this.cv.height);
+    this.z=ZOOM;x.setTransform(this.z,0,0,this.z,(1-this.z)*this.cv.width/2,0);this.y=92;this.fs=11.5;this.lh=1.62;this.hg=6;this.rh=21}
   PDoc.prototype={
     t:function(s,x,y,w,size,col,al){REC.add(w+'|'+s);var c=this.x;c.font=NF(w,size);c.fillStyle=col;c.textAlign=al||'left';c.fillText(s,x*KS,y*KS);c.textAlign='left'},
     wrap:function(s,w,size,maxW){var c=this.x;c.font=NF(w,size);var out=[],cur='';Array.from(s).forEach(function(ch){var n=cur+ch;if(c.measureText(n).width>maxW*KS&&cur){var cut=cur.lastIndexOf(' ');if(cut>0&&cur.length-cut<12){out.push(cur.slice(0,cut));cur=cur.slice(cut+1)+ch}else{out.push(cur);cur=ch}}else cur=n});if(cur)out.push(cur);return out},
     rect:function(x,y,w,h,col){this.x.fillStyle=col;this.x.fillRect(x*KS,y*KS,w*KS,h*KS)},
-    title:function(s,sub){this.rect(0,0,PW,14,CL.navy);this.t(s,PW/2,this.y,700,25,CL.ink,'center');this.y+=22;if(sub){this.t(sub,PW/2,this.y,500,12,CL.blue,'center');this.y+=16}var c=this.x;c.strokeStyle=CL.navy;c.lineWidth=1.4*KS;c.beginPath();c.moveTo((PW/2-24)*KS,this.y*KS);c.lineTo((PW/2+24)*KS,this.y*KS);c.stroke();this.y+=28},
+    title:function(s,sub){this.t(s,PW/2,this.y,700,25,CL.ink,'center');this.y+=22;if(sub){this.t(sub,PW/2,this.y,500,12,CL.blue,'center');this.y+=16}var c=this.x;c.strokeStyle=CL.navy;c.lineWidth=1.4*KS;c.beginPath();c.moveTo((PW/2-24)*KS,this.y*KS);c.lineTo((PW/2+24)*KS,this.y*KS);c.stroke();this.y+=28},
     para:function(s,size,gap){var me=this;size=size||Math.max(this.fs,11.5);this.wrap(s,400,size,PW-2*MG-14).forEach(function(l){me.t(l,MG+14,me.y,400,size,CL.ink);me.y+=size*1.62});this.y+=gap==null?2:gap},
     to:function(s){this.t(s,MG+14,this.y,700,13,CL.ink);this.y+=13*1.7+4},
     head:function(n,s){this.y+=this.hg;this.t(n+'. '+s,MG,this.y,700,14.5,CL.blue);this.y+=22},
@@ -1689,7 +1694,7 @@ var PHN=(function(){
       this.y=y0+rh*(half+1)+14},
     box:function(title,items){var me=this,x=MG,bw=PW-2*MG;this.y+=4;var rows=Math.ceil(items.length/2),bh=30+rows*20,c=this.x;c.fillStyle=CL.sky;c.beginPath();if(c.roundRect)c.roundRect(x*KS,(this.y-14)*KS,bw*KS,bh*KS,8*KS);else c.rect(x*KS,(this.y-14)*KS,bw*KS,bh*KS);c.fill();
       this.t(title,x+16,this.y+4,700,11.5,CL.navy);var yy=this.y+26;items.forEach(function(s,i){var cx=x+16+(i%2)*(bw/2),cy=yy+Math.floor(i/2)*20;c.fillStyle=CL.blue;c.beginPath();c.arc((cx+3)*KS,(cy-3.5)*KS,2.4*KS,0,7);c.fill();me.t(s,cx+12,cy,400,10.5,CL.ink)});this.y+=bh+8},
-    footer:function(){var cy=Math.min(this.y+8,PHT-120);this.t('귀사의 번창을 기원합니다.',MG,cy,500,12.5,CL.ink);
+    footer:function(){this.endY=this.y;this.x.setTransform(1,0,0,1,0,0);this.rect(0,0,PW,14,CL.navy);var cy=Math.min(this.y*this.z+18,PHT-120);this.t('귀사의 번창을 기원합니다.',MG,cy,500,12.5,CL.ink);
       var ls=40,c=this.x;c.font=NF(900,21);var w1=c.measureText('피에이치클린').width/KS;c.font=NF(400,9.5);var w2=c.measureText('사무실 · 공장 · 화장실 정기청소').width/KS;
       var total=ls+12+Math.max(w1,w2),x=(PW-total)/2,yb=PHT-70;if(LOGO.complete&&LOGO.naturalWidth)c.drawImage(LOGO,x*KS,(yb-ls)*KS,ls*KS,ls*KS);
       this.t('피에이치클린',x+ls+12,yb-17,900,21,CL.navy);this.t('사무실 · 공장 · 화장실 정기청소',x+ls+12,yb-3,400,9.5,CL.mute);
@@ -1700,18 +1705,23 @@ var PHN=(function(){
   var wday=function(d){return WD[(typeof d==='string'?pd(d):d).getDay()]+'요일'};
   var FEE=['공휴일에 쓰레기 배출만 필요하시면 별도 비용을 협의해 처리해 드립니다.','공휴일에도 청소가 필요하시면 1회 청소비의 1.5배로 진행해 드리니 미리 말씀해 주세요.'];
   var R1='주 1회 방문 고객사는 월 4회 방문을 기준으로 하며, 공휴일 때문에 4회가 안 되는 달은 같은 달 안에 대체 청소를 갑니다.';
-  var R2='주 2회 이상 방문 고객사는 연간 방문 기준으로 공휴일·설·추석 주간은 쉬어 갑니다. 휴무가 2회 연속되면 쓰레기 배출을 한 번 해 드리며, 이 비용은 월 청소비에 포함되어 있습니다.';
+  var R2='주 2회 이상 방문 고객사는 연간 방문 기준으로 공휴일은 쉬어 갑니다. 휴무가 2회 연속되면 쓰레기 배출을 한 번 해 드리며, 이 비용은 월 청소비에 포함되어 있습니다.';
   var R3='주 2회 이상 방문 고객사도 한 달에 2회 이상 모자라면 그중 1회는 청소로 대체합니다.';
-  var RH='병원은 설·추석 주간에도 1회 청소합니다.',RX='고객사 사정으로 쉬는 날은 대체하지 않습니다.';
+  var RM='설·추석은 연휴 날만 쉬고, 그 주의 다른 평일은 평소대로 방문합니다. 설·추석이 있는 주의 주말 방문은 쉬어 갑니다.';
+  var RW='주말에 방문하는 고객사는 설·추석 주말과 여름휴가(연 1회)만 쉬고, 그 밖의 공휴일에는 계약대로 방문합니다.';
+  var RX='고객사 사정으로 쉬는 날은 대체하지 않습니다.';
+  var PRICE='정기청소 금액에는 공휴일·설·추석 연휴 휴무가 연간 기준으로 미리 반영되어 있어, 휴무가 있는 달에도 월 청소비는 같습니다.';
   FEE[0]='그 밖에 공휴일에 쓰레기 배출만 필요하시면 별도 비용을 협의해 처리해 드립니다.';
-  var NOTE=['정기청소 금액에는 공휴일·설·추석 주간 휴무가 연간 기준으로 미리 반영되어 있어, 휴무가 있는 달에도 월 청소비는 같습니다.',R1,R2+' '+R3.replace('주 2회 이상 방문 고객사도 ',''),RX].concat(FEE);
-  function noteFor(c){var k=cfgOf(c),l=['정기청소 금액에는 공휴일·설·추석 주간 휴무가 연간 기준으로 미리 반영되어 있어, 휴무가 있는 달에도 월 청소비는 같습니다.'];
-    if(k.hw)return l.concat(FEE);l.push(k.days.length<=1?R1:R2+' '+R3.replace('주 2회 이상 방문 고객사도 ',''));if(phIsHosp(c.name)&&k.days.length>1)l.push(RH);l.push(RX);return l.concat(FEE)}
+  var NOTE=[PRICE,RM,R1,R2+' '+R3.replace('주 2회 이상 방문 고객사도 ',''),RX].concat(FEE);
+  function noteFor(c){var k=cfgOf(c),l=[PRICE];if(k.hw)return l.concat(FEE);
+    var wk=k.days.some(function(d){return d===0||d===6}),wd=k.days.some(function(d){return d>0&&d<6});
+    if(wd)l.push(RM);if(wk)l.push(RW);l.push(k.days.length<=1?R1:R2+' '+R3.replace('주 2회 이상 방문 고객사도 ',''));l.push(RX);return l.concat(FEE)}
   function stTxt(x){return x.st}
   function docContract(c){var d=new PDoc();d.fs=11;d.lh=1.5;d.hg=2;d.title('정기청소 계약 시 안내사항',c?c.name+' 귀하':null);
     d.greet(['피에이치클린에 정기청소를 맡겨 주셔서 진심으로 감사드립니다.','정기청소를 시작하기에 앞서 꼭 알아 두실 내용을 안내드립니다.']);
     d.head(1,'휴무일 안내');
-    d.item('정기청소 금액은 법정공휴일(대체공휴일 포함), 설·추석 주간, 고객사 여름휴가(연 1회)의 휴무를 연간 기준으로 미리 반영해 책정했습니다. 그래서 휴무가 있는 달에도 월 청소비는 달라지지 않습니다.');
+    d.item('정기청소 금액은 법정공휴일(대체공휴일 포함), 설·추석 연휴, 고객사 여름휴가(연 1회)의 휴무를 연간 기준으로 미리 반영해 책정했습니다. 그래서 휴무가 있는 달에도 월 청소비는 달라지지 않습니다.');
+    d.item(RM);d.item(RW);
     d.item(R1);d.item(R2);d.item(R3.replace('주 2회 이상 방문 고객사도 ','또 '));d.item(RX);
     d.item('그 밖에 공휴일에 쓰레기 배출만 필요하신 경우, 별도 비용을 협의해 처리해 드립니다.');
     d.item('공휴일에도 청소가 필요하시면 1회 청소비의 1.5배로 진행해 드립니다.');
@@ -1738,8 +1748,8 @@ var PHN=(function(){
     d.head(2,'안내 사항');NOTE.forEach(function(s){d.item(s,11)});d.item('공휴일이 가까워지면 한 번 더 안내드리며, 문의는 대표번호 '+PHONE+'로 부탁드립니다.',11);
     return d.footer()}
   function docCustYear(c,year){var H=holMap(),k=cfgOf(c),p=plan(c,H).filter(function(x){return x.d.indexOf(year)===0&&x.st!=='공휴일 방문'}),d=new PDoc();
-    var cnt=function(st){return p.filter(function(x){return x.st===st}).length},rest=cnt('휴무'),mk=cnt('대체 청소')+cnt('작업 보강')+cnt('명절 주간 청소'),tr=cnt('쓰레기 배출');
-    if(p.length>18){d.rh=18.5;d.fs=10.5;d.lh=1.45;d.hg=2}
+    var cnt=function(st){return p.filter(function(x){return x.st===st}).length},rest=cnt('휴무'),mk=cnt('대체 청소')+cnt('작업 보강')+cnt('명절 청소'),tr=cnt('쓰레기 배출');
+    if(p.length>12){d.rh=18.5;d.fs=10.5;d.lh=1.45;d.hg=2}
     d.title(year+'년 정기청소 휴무 일정',c.name+' 귀하');
     d.greet(['늘 피에이치클린을 이용해 주셔서 감사드립니다.',k.hw?'공휴일에도 평소대로 방문하는 고객사로, '+year+'년 공휴일 일정을 함께 안내드립니다.':'정기 방문일('+k.days.map(function(i){return WD[i]}).join('·')+'요일) 기준으로 '+year+'년 휴무와 대체 청소 일정을 안내드립니다.']);
     d.head(1,'휴무 일정 (휴무 '+rest+'회'+(mk?' · 청소 '+mk+'회':'')+(tr?' · 쓰레기 배출 '+tr+'회':'')+')');
@@ -1749,7 +1759,7 @@ var PHN=(function(){
     return d.footer()}
   function loadJsPDF(){return new Promise(function(ok,no){if(window.jspdf)return ok();var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=function(){ok()};s.onerror=no;document.head.appendChild(s)})}
   /* make()를 두 번 불러 글자를 먼저 받아 둔 뒤 그림 (원본과 같은 방식) */
-  function render(make){return fonts().then(function(){REC.clear();make();return glyphs()}).then(function(){return make()})}
+  function render(make){return fonts().then(function(){REC.clear();ZOOM=1;var d=make();ZOOM=d&&d.endY>FOOT_TOP?Math.max(.7,FOOT_TOP/d.endY):1;return glyphs()}).then(function(){var d=make();ZOOM=1;return d})}
   var clusterOf=function(id){return clusters(holMap()).find(function(c){return c.id===id})};
   var fileName=function(cl,c){return (c?c.name+'_':'')+cl.id.slice(0,4)+'_'+cl.name.replace(/·/g,'_')+'_휴무안내'};
   return {S:S,holMap:holMap,clusters:clusters,inCl:inCl,clusterOf:clusterOf,plan:plan,notices:notices,fileName:fileName,render:render,loadJsPDF:loadJsPDF,

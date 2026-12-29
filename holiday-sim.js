@@ -96,19 +96,21 @@
     const { H, blocks } = holidays(y);
     const weeks = holidayWeeks(blocks);
     const MW = new Map(), MWE = new Map();
-    weeks.forEach(w => { w.weekdays.forEach(d => MW.set(d, w.name)); w.weekend.forEach(d => MWE.set(d, w.name)); });
+    // 12-30 대표님 정정: 설·추석은 연휴 날만 쉬고 그 주 나머지 평일은 계약대로 방문. 대명절 주간의 주말 방문만 쉼.
+    // 그래서 평일 '명절 주간 휴무'(MW)는 비워 두고 주말(MWE)만 써요. 병원 명절 1회 방문도 필요 없어져 꺼 둬요.
+    weeks.forEach(w => { w.weekend.forEach(d => MWE.set(d, w.name)); });
     const cell = {}; // key -> {t, note}
     // t: visit | hol | mw | make | boost | hosp | off
     for (let d = mk(y, 1, 1); d.getFullYear() === y; d = add(d, 1)) {
       const kk = key(d), w = dow(d);
       if (!days.has(w)) continue;
       if (w < 5 && MW.has(kk)) cell[kk] = { t: 'mw', note: MW.get(kk) + ' 주간' };
-      else if (w >= 5 && MWE.has(kk)) cell[kk] = { t: 'mw', note: MWE.get(kk) + ' 연휴' };
+      else if (w >= 5 && MWE.has(kk)) cell[kk] = { t: 'mw', note: MWE.get(kk) + ' 주말' };
       else if (w < 5 && H[kk]) cell[kk] = { t: 'hol', note: H[kk] };
       else cell[kk] = { t: 'visit' };
     }
     const weekdayPattern = [...days].some(x => x < 5);
-    if (opt.hosp && weekdayPattern) {
+    if (false && opt.hosp && weekdayPattern) {
       for (const w of weeks) {
         // 연휴가 끝난 뒤 첫 진료일, 그 주에 없으면 연휴 전 마지막 진료일
         const after = w.weekdays.find(d => d > w.lastHoliday && !H[d]);

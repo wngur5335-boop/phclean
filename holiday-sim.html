@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>휴무 시뮬레이터</title>
-<meta name="claude:search" content="정기청소 방문 요일을 고르면 한 해 달력에 공휴일 휴무, 명절 주간 휴무, 대체 방문이 색으로 표시되는 시뮬레이터입니다. 대체 규칙 다섯 가지를 여러 해에 돌려 비교하고 가장 나은 규칙을 보여 줍니다. 흰 바탕에 노란 강조, 달력 열두 장 구성입니다.">
+<meta name="claude:search" content="정기청소 방문 요일을 고르면 한 해 달력에 공휴일 휴무, 명절 주말 휴무, 대체 방문이 색으로 표시되는 시뮬레이터입니다. 대체 규칙 다섯 가지를 여러 해에 돌려 비교하고 가장 나은 규칙을 보여 줍니다. 흰 바탕에 노란 강조, 달력 열두 장 구성입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -112,7 +112,7 @@ aside li.y::before{background:var(--yel)}aside li.r::before{background:var(--bad
   <div class="row"><span class="lab">대체 규칙</span><div class="seg" id="rules"></div></div>
   <div class="row"><span class="lab">연도</span>
     <select id="year" aria-label="연도"></select>
-    <label class="tog"><input type="checkbox" id="hosp"> 병원: 명절 주간에도 1회 방문</label>
+    <label class="tog" style="display:none"><input type="checkbox" id="hosp"> 병원 명절 1회(12-30부터 안 씀)</label>
   </div>
 </section>
 
@@ -127,10 +127,10 @@ aside li.y::before{background:var(--yel)}aside li.r::before{background:var(--bad
       <div class="keyrow">
         <span><i style="background:var(--visit)"></i>정기 방문</span>
         <span><i style="background:var(--hol)"></i>공휴일 휴무</span>
-        <span><i style="background:var(--mw)"></i>명절 주간 휴무</span>
+        <span><i style="background:var(--mw)"></i>명절 주말 휴무</span>
         <span><i style="background:var(--yel)"></i>대체 방문</span>
         <span><i style="background:var(--visit);box-shadow:inset 0 0 0 3px var(--yel)"></i>보강(작업 늘림)</span>
-        <span><i style="background:var(--hosp)"></i>병원 명절 1회</span>
+        
         <span><i style="background:var(--trash)"></i>쓰레기 배출만</span>
       </div>
       <button class="play-btn" id="play">한 달씩 돌려 보기</button>
@@ -205,7 +205,7 @@ function draw() {
   const F = [
     ['key', t.actual, '1년 실제 청소 횟수'],
     ['', t.hol, '공휴일 휴무'],
-    ['', t.mw, '명절 주간 휴무'],
+    ['', t.mw, '명절 주말 휴무'],
     ['', t.make + t.boost, t.boost ? '대체·보강' : '대체 방문'],
     ['', t.shortMonths, '기준보다 적은 달'],
     ['', t.gap + '일', '가장 긴 청소 공백']
@@ -246,7 +246,7 @@ function detail() {
   const hol = mo.keys.filter(x => res.cell[x].t === 'hol');
   if (hol.length) L.push(['r', `공휴일(${hol.map(x => res.H[x]).join(', ')})이라 ${list(hol)}에 쉬어요.`]);
   const mw = mo.keys.filter(x => res.cell[x].t === 'mw' || res.cell[x].was === 'mw');
-  if (mw.length) L.push(['o', `명절 주간이라 ${list(mw)}에 쉬어요. 약정 휴무라 기준에서도 ${mw.length}번 빼고 세요(월 ${4 * k}회 → ${mo.base}회).`]);
+  if (mw.length) L.push(['o', `설·추석이 있는 주의 주말이라 ${list(mw)}에 쉬어요. 약정 휴무라 기준에서도 ${mw.length}번 빼고 세요(월 ${4 * k}회 → ${mo.base}회).`]);
   const hp = mo.keys.filter(x => res.cell[x].t === 'hosp');
   if (hp.length) L.push(['b', `병원은 ${list(hp)}에 한 번 가요(${hp.map(x => res.cell[x].note).join(', ')}).`]);
   const tr = mo.keys.concat(mo.trash || []).filter((x, i, a) => a.indexOf(x) === i && res.cell[x] && res.cell[x].t === 'trash').sort();
