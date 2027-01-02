@@ -86,7 +86,7 @@
     C: { name: '1년 합계 맞추기', short: '연간 기준' },
     B: { name: '월 기준 맞추기', short: '월 횟수만' },
     BD: { name: '월 기준 + 2주 공백 막기', short: '고객 쪽 최대' },
-    PH: { name: '주 1회 연속 휴무 때 앞뒤 1회 청소 · 주 2회 이상 쓰레기 배출', short: '1/1 최종' }
+    PH: { name: '연속 2회 휴무 때 앞뒤 평일 1회 청소(모든 현장)', short: '1/2 최종' }
   };
 
   // 한 해 시뮬레이션
@@ -152,7 +152,7 @@
     }
     const rule0 = opt.rule;
     // 12-30 대표님: 월 횟수(월 4회 등)를 맞추려는 대체 청소는 하지 않음. 주 1회는 휴무 두 번 이어지면 한 번 청소, 주 2회 이상은 연속 2회 휴무 때 쓰레기 배출만
-    const rule = rule0 === 'PH' ? (k <= 1 ? 'W1' : 'TRASH') : rule0;
+    const rule = rule0 === 'PH' ? 'W1' : rule0;
     const md = kk => (+kk.slice(5, 7)) + '/' + (+kk.slice(8));
     const res_has = (x, kk) => cell[x] && cell[x].note && cell[x].note.startsWith((+kk.slice(5, 7)) + '/' + (+kk.slice(8)) + ' ');
     if (rule === 'B' || rule === 'B2') {
