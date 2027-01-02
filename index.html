@@ -259,7 +259,7 @@ var PRICE_TABLE=[
   {n:'바닥 박리 + 왁스코팅',p:'평당 20,000원'},
   {n:'에어컨 분해세척 · 유리창 · 카펫 등',p:'현장 확인 후 견적'}
 ];
-var PRICE_NOTE=['평수와 관계없이 기본료는 30만 원이에요. 평수로 계산한 금액이 30만 원보다 적으면 30만 원으로 해요.','오염 정도, 층고, 장비 사용에 따라 금액이 달라질 수 있어요. 정확한 금액은 현장을 확인한 뒤 안내드려요.'];
+var PRICE_NOTE=['모든 일회성 청소의 최소 금액은 30만 원이에요. 평수로 계산한 금액이 30만 원보다 적으면 30만 원으로 진행해요.','오염 정도, 층고, 장비 사용에 따라 금액이 달라질 수 있어요. 정확한 금액은 현장을 확인한 뒤 안내드려요.'];
 function priceCard(){return '<div class="card" style="margin-top:12px;padding:14px 16px"><div class="row"><b class="grow" style="font-size:15px">피에이치클린 기본 단가</b><span class="muted xs">일회성 청소</span></div>'+
   PRICE_TABLE.map(function(r){return '<div class="row" style="padding:9px 0;border-top:1px solid #EEF2F7"><span class="grow sm">'+esc(r.n)+'</span><b class="sm" style="color:#163C78;white-space:nowrap">'+esc(r.p)+'</b></div>'}).join('')+
   PRICE_NOTE.map(function(t){return '<div class="muted xs" style="margin-top:6px">· '+esc(t)+'</div>'}).join('')+'</div>'}
