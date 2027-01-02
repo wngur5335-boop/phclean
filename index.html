@@ -251,6 +251,18 @@ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>'
 });
 var EXTRA_KINDS=['정기청소 상담','기타 문의'];
+// 2027-01-02 대표님 단가표(일회성 청소). 금액은 대표님 말씀 그대로, 없는 품목은 현장 확인 후 견적
+var PRICE_TABLE=[
+  {n:'입주청소',p:'평당 15,000원'},
+  {n:'리모델링·준공 청소',p:'평당 10,000원'},
+  {n:'바닥 세척 + 왁스코팅',p:'평당 10,000원'},
+  {n:'바닥 박리 + 왁스코팅',p:'평당 20,000원'},
+  {n:'에어컨 분해세척 · 유리창 · 카펫 등',p:'현장 확인 후 견적'}
+];
+var PRICE_NOTE=['평수와 관계없이 기본료는 30만 원이에요. 평수로 계산한 금액이 30만 원보다 적으면 30만 원으로 해요.','오염 정도, 층고, 장비 사용에 따라 금액이 달라질 수 있어요. 정확한 금액은 현장을 확인한 뒤 안내드려요.'];
+function priceCard(){return '<div class="card" style="margin-top:12px;padding:14px 16px"><div class="row"><b class="grow" style="font-size:15px">피에이치클린 기본 단가</b><span class="muted xs">일회성 청소</span></div>'+
+  PRICE_TABLE.map(function(r){return '<div class="row" style="padding:9px 0;border-top:1px solid #EEF2F7"><span class="grow sm">'+esc(r.n)+'</span><b class="sm" style="color:#163C78;white-space:nowrap">'+esc(r.p)+'</b></div>'}).join('')+
+  PRICE_NOTE.map(function(t){return '<div class="muted xs" style="margin-top:6px">· '+esc(t)+'</div>'}).join('')+'</div>'}
 var TERMS=['앱에서 만난 고객사와는 앱을 거쳐서만 거래해요. 견적·채팅·프로필에 전화번호, 메신저 아이디, 홈페이지·블로그 주소를 적지 않아요. 적더라도 앱이 자동으로 가려요.','고객사에게 앱 밖에서 직접 연락하거나 직거래하자고 먼저 권하지 않아요.','견적을 보낼 때마다 품목별로 정해진 포인트가 깎여요. 고객사가 정해진 시간 안에 견적을 열어 보지 않으면 그 포인트를 돌려드려요.','고객사 정보는 견적과 그 작업에만 쓰고 다른 곳에 쓰거나 넘기지 않아요.','리뷰를 꾸며 쓰거나 대가를 주고받고 리뷰를 부탁하지 않아요.','이 약속을 어기면 피에이치클린이 경고 없이 활동을 멈추거나 등록을 취소할 수 있어요.'];
 function stars(r,size){r=Number(r)||0;var s='';for(var i=1;i<=5;i++)s+='<span style="color:'+(i<=Math.round(r)?'#F5A623':'#D9DFE8')+';display:inline-block;width:'+(size||14)+'px;height:'+(size||14)+'px">'+I.star+'</span>';return '<span style="display:inline-flex;vertical-align:-2px">'+s+'</span>'}
 function rateTxt(p){return p&&p.reviews?stars(p.rating)+' <b>'+esc(p.rating)+'</b> <span class="muted">('+p.reviews+')</span>':'<span class="muted">아직 후기 없음</span>'}
@@ -1151,7 +1163,7 @@ function vClean(q){
   else if(st.kind)partnersBox='<div class="notice">'+I.info+'<div>'+(st.kind==='정기청소 상담'?'피에이치클린이 직접 상담해 드려요.':'피에이치클린이 확인하고 연락드려요.')+'</div></div>';
   var coupons=(S.coupons||[]).filter(function(x){return!x.used});var cpBox=sel&&/에어컨/.test(sel.name)&&coupons.length?'<button class="opt '+(st.coupon?'on':'')+'" id="qcp" style="margin-top:12px"><span class="rd"></span><span><b>'+esc(coupons[0].name)+' 쿠폰 쓰기</b><span>소개 혜택으로 받은 쿠폰이 '+coupons.length+'장 있어요</span></span></button>':'';
   var body='<div class="card" style="background:linear-gradient(135deg,#EAF6F1,#F4FBF8);box-shadow:none"><div class="row"><div class="ic t-g" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none">'+I.clean+'</div><div><b style="font-size:15.5px">요청서 한 장이면 견적이 여러 개</b><div class="muted xs">협력 업체들이 견적을 보내면 비교하고 고르세요. 연락은 앱 채팅으로 해요.</div></div></div></div>'+
-    '<div class="fld"><label>어떤 청소가 필요하세요?</label><div class="chips">'+chips+'</div></div>'+partnersBox+cpBox+
+    priceCard()+'<div class="fld"><label>어떤 청소가 필요하세요?</label><div class="chips">'+chips+'</div></div>'+partnersBox+cpBox+
     '<div class="fld"><label>장소</label><input class="in" id="qplace" value="'+esc(st.place!=null?st.place:[c.address,c.address2].filter(Boolean).join(' '))+'" placeholder="청소할 곳 주소"><div class="muted xs" style="margin-top:4px">업체에게는 업체를 고르기 전까지 동네까지만 보여요</div></div>'+
     '<div class="fld"><label>넓이·수량 <i>(대략)</i></label><input class="in" id="qarea" value="'+esc(st.area||'')+'" placeholder="예) 사무실 40평, 벽걸이 에어컨 3대"></div>'+
     '<div class="fld"><label>원하는 날짜 <i>(두 개까지)</i></label><div class="row" style="gap:8px"><input class="in" type="date" id="qd1" min="'+today(1)+'" value="'+esc(st.dates[0]||'')+'"><input class="in" type="date" id="qd2" min="'+today(1)+'" value="'+esc(st.dates[1]||'')+'"></div>'+
